@@ -115,7 +115,8 @@ def _chat_completion(messages: list[dict], cfg: dict) -> str:
     if response.status_code == 429:
         raise LLMError("llm_rate_limited", "LLM rate limited.")
     if response.status_code >= 400:
-        raise LLMError("llm_unavailable", f"LLM HTTP {response.status_code}.")
+        # Truncated provider detail aids diagnosis (no secrets in error bodies).
+        raise LLMError("llm_unavailable", f"LLM HTTP {response.status_code}: {response.text[:200]}")
     try:
         content = response.json()["choices"][0]["message"]["content"]
     except Exception as exc:
@@ -151,9 +152,10 @@ def generate_reply(*, user_text: str, language: str, indicators: list[str], know
         f"Detected patterns (screening only, not a diagnosis): {'; '.join(pattern_lines) or 'none detected'}\n"
         f"Knowledge excerpts:\n{chr(10).join(excerpt_lines) or '- none'}"
     )
+    # ONE system message only: SEA-LION/LiteLLM rejects a second system message
+    # ("System message must be at the beginning", verified live 2026-12-17).
     messages = [
-        {"role": "system", "content": system},
-        {"role": "system", "content": context},
+        {"role": "system", "content": f"{system}\n\nContext:\n{context}"},
         {"role": "user", "content": user_text},
     ]
     reply = _clean(_chat_completion(messages, cfg))
