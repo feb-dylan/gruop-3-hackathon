@@ -1,38 +1,213 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Outlet } from 'react-router'
 
-import { quickExit, useApp } from '../state'
+import { hasPin, verifyPin } from '../lib/pin'
+import { useApp } from '../state'
 
-const NAV = [
-  { to: '/', key: 'nav.home' },
-  { to: '/dashboard', key: 'nav.dashboard' },
-  { to: '/support', key: 'nav.support' },
-  { to: '/safety-plan', key: 'nav.safetyPlan' },
-  { to: '/digital-safety', key: 'nav.digitalSafety' },
-  { to: '/rights', key: 'nav.rights' },
-  { to: '/journal', key: 'nav.journal' },
-  { to: '/my-case', key: 'mycase.nav' },
-  { to: '/help', key: 'nav.help' },
-  { to: '/helper', key: 'nav.helper' },
+const NAV_SECTIONS = [
+  {
+    titleKey: 'nav.sectionMain',
+    items: [
+      { to: '/', key: 'nav.home' },
+      { to: '/dashboard', key: 'nav.dashboard' },
+      { to: '/support', key: 'nav.support' },
+      { to: '/rights', key: 'nav.rights' },
+    ],
+  },
+  {
+    titleKey: 'nav.sectionProtect',
+    items: [
+      { to: '/digital-safety', key: 'nav.digitalSafety' },
+      { to: '/journal', key: 'nav.journal' },
+      { to: '/my-case', key: 'mycase.nav' },
+    ],
+  },
+  {
+    titleKey: 'nav.sectionHelp',
+    items: [
+      { to: '/safety-plan', key: 'nav.safetyPlan' },
+      { to: '/help', key: 'nav.help' },
+      { to: '/helper', key: 'nav.helper' },
+    ],
+  },
 ] as const
 
+/**
+ * Full-screen notes-app disguise. Replaces the entire site (no HerShield text,
+ * nav, or footer). Notes are editable and saved on this device. To return, tap
+ * the lock button: a PIN is required if one was set (Journal/Safety Plan PIN),
+ * otherwise it returns directly.
+ */
+function DiscreetNotes({ onExit }: { onExit: () => void }) {
+  const { t } = useTranslation()
+  const [notes, setNotes] = useState<{ id: string; title: string; body: string }[]>(() => {
+    try {
+      const raw = window.localStorage.getItem('hershield.discreetNotes.v1')
+      if (raw) return JSON.parse(raw) as { id: string; title: string; body: string }[]
+    } catch {
+      // fall through to the default note
+    }
+    return [
+      { id: '1', title: 'Shopping', body: 'Rice, eggs, vegetables, tea.' },
+      { id: '2', title: 'Reminders', body: 'Call mother on Sunday.' },
+    ]
+  })
+  const [activeId, setActiveId] = useState('1')
+  const [askingPin, setAskingPin] = useState(false)
+  const [pin, setPin] = useState('')
+  const [pinError, setPinError] = useState(false)
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('hershield.discreetNotes.v1', JSON.stringify(notes))
+    } catch {
+      // applies this visit only
+    }
+  }, [notes])
+
+  const active = notes.find((n) => n.id === activeId) ?? notes[0]
+
+  function updateActive(patch: Partial<{ title: string; body: string }>) {
+    setNotes((prev) => prev.map((n) => (n.id === active.id ? { ...n, ...patch } : n)))
+  }
+
+  function addNote() {
+    const id = `${Date.now()}`
+    setNotes((prev) => [{ id, title: 'New note', body: '' }, ...prev])
+    setActiveId(id)
+  }
+
+  async function tryExit() {
+    if (!hasPin()) {
+      onExit()
+      return
+    }
+    if (await verifyPin(pin)) {
+      setPin('')
+      setAskingPin(false)
+      onExit()
+    } else {
+      setPinError(true)
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col bg-white text-stone-800">
+      <header className="flex items-center justify-between border-b border-stone-200 px-4 py-3">
+        <h1 className="text-xl font-bold">Notes</h1>
+        <button
+          type="button"
+          onClick={addNote}
+          className="touch-target rounded-lg bg-stone-100 px-3 py-1 font-bold hover:bg-stone-200"
+        >
+          + New
+        </button>
+      </header>
+      <div className="flex flex-1 overflow-hidden">
+        <ul className="w-1/3 max-w-xs overflow-y-auto border-e border-stone-200" aria-label="Notes list">
+          {notes.map((n) => (
+            <li key={n.id}>
+              <button
+                type="button"
+                onClick={() => setActiveId(n.id)}
+                aria-pressed={n.id === active.id}
+                className={`block w-full truncate border-b border-stone-100 px-3 py-3 text-start text-base ${
+                  n.id === active.id ? 'bg-amber-50 font-bold' : 'hover:bg-stone-50'
+                }`}
+              >
+                {n.title || 'Untitled'}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div className="flex flex-1 flex-col overflow-y-auto p-4">
+          <input
+            aria-label="Note title"
+            value={active.title}
+            onChange={(e) => updateActive({ title: e.target.value })}
+            className="text-2xl font-bold outline-none"
+          />
+          <textarea
+            aria-label="Note text"
+            value={active.body}
+            onChange={(e) => updateActive({ body: e.target.value })}
+            className="mt-3 min-h-[40vh] flex-1 resize-none text-lg outline-none"
+          />
+          <div className="mt-4 flex items-center justify-end gap-2">
+            {askingPin ? (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  void tryExit()
+                }}
+                className="flex items-center gap-2"
+              >
+                <label htmlFor="discreet-pin" className="sr-only">
+                  PIN
+                </label>
+                <input
+                  id="discreet-pin"
+                  type="password"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  value={pin}
+                  onChange={(e) => {
+                    setPin(e.target.value)
+                    setPinError(false)
+                  }}
+                  autoFocus
+                  className={`w-28 rounded-lg border-2 px-2 py-1 text-center text-lg tracking-widest ${
+                    pinError ? 'border-red-500' : 'border-stone-300'
+                  }`}
+                />
+                <button
+                  type="submit"
+                  className="touch-target rounded-lg bg-stone-800 px-3 py-1 font-bold text-white"
+                >
+                  OK
+                </button>
+                {pinError && (
+                  <span className="text-sm font-bold text-red-700">{t('pin.wrongPin')}</span>
+                )}
+              </form>
+            ) : (
+              <button
+                type="button"
+                aria-label="Lock"
+                onClick={() => (hasPin() ? setAskingPin(true) : onExit())}
+                className="touch-target rounded-lg px-3 py-1 text-stone-400 hover:bg-stone-100 hover:text-stone-700"
+              >
+                🔒
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * App shell: light header (account menu, language swap, notes disguise),
+ * sectioned sidebar navigation, and the page content.
+ */
 export function Layout() {
   const { t, i18n } = useTranslation()
   const { discreet, toggleDiscreet, user, authLoading, signOut } = useApp()
   const lang = i18n.language === 'en' ? 'en' : 'my'
 
-  // Alt+Shift+X = Quick Exit (keyboard equivalent of the button).
+  // Alt+Shift+X = Notes disguise on/off (keyboard equivalent of the button).
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.altKey && event.shiftKey && event.code === 'KeyX') {
         event.preventDefault()
-        quickExit()
+        toggleDiscreet()
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  }, [toggleDiscreet])
 
   function changeLanguage(next: string) {
     void i18n.changeLanguage(next)
@@ -43,11 +218,10 @@ export function Layout() {
     }
   }
 
-  const headerBg = discreet ? 'bg-stone-100 text-stone-800' : 'bg-white text-stone-900'
-  const pageBg = discreet ? 'bg-stone-100' : 'bg-[#FDFCF8]'
+  if (discreet) return <DiscreetNotes onExit={toggleDiscreet} />
 
   return (
-    <div className={`flex min-h-screen flex-col ${pageBg}`}>
+    <div className="flex min-h-screen flex-col bg-[#FDFCF8]">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:bg-white focus:px-4 focus:py-2 focus:text-black"
@@ -59,50 +233,47 @@ export function Layout() {
         {t('app.demoBanner')}
       </div>
 
-      <header className={`${headerBg} border-b border-stone-200`}>
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-3 px-4 py-3">
+      <header className="border-b border-stone-200 bg-white text-stone-900">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3">
           <Link to="/" className="flex items-center gap-2 text-xl font-extrabold">
-            <span aria-hidden="true">{discreet ? '📝' : '🛡️'}</span>
-            {discreet ? t('neutral.title') : t('app.name')}
+            {t('app.name')}
           </Link>
 
-          <nav aria-label={t('nav.menu')} className="order-3 flex w-full flex-wrap gap-1 lg:order-none lg:w-auto">
-            {NAV.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                className={({ isActive }) =>
-                  `touch-target flex items-center rounded-lg px-3 py-1 text-base ${
-                    isActive ? 'bg-teal-800 font-bold text-white' : 'hover:bg-stone-100'
-                  }`
-                }
-              >
-                {t(item.key)}
-              </NavLink>
-            ))}
-          </nav>
-
           <div className="ms-auto flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => changeLanguage(lang === 'my' ? 'en' : 'my')}
+              aria-label={t('nav.language')}
+              lang={lang === 'my' ? 'en' : 'my'}
+              className="touch-target rounded-lg bg-stone-100 px-3 py-2 text-base font-bold hover:bg-stone-200"
+            >
+              {lang === 'my' ? 'English' : 'မြန်မာ'}
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleDiscreet}
+              aria-pressed={discreet}
+              aria-keyshortcuts="Alt+Shift+X"
+              className="touch-target rounded-lg bg-stone-100 px-3 py-2 text-base font-bold hover:bg-stone-200"
+            >
+              {t('nav.discreet')}
+            </button>
+
             {!authLoading &&
               (user ? (
-                <>
-                  <span className="text-sm font-bold">
-                    {t('auth.welcome', { name: user.display_name || user.username })}
-                  </span>
-                  <Link
-                    to="/profile"
-                    className="touch-target flex items-center rounded-lg bg-stone-100 px-3 py-2 text-base font-bold hover:bg-stone-200"
-                  >
-                    {t('auth.profileBtn')}
-                  </Link>
-                  {user.role === 'admin' && (
-                    <Link
-                      to="/admin"
-                      className="touch-target flex items-center rounded-lg bg-amber-100 px-3 py-2 text-base font-extrabold text-amber-950 hover:bg-amber-200"
+                <div className="flex items-center gap-2">
+                  <span className="flex items-center gap-2">
+                    <span
+                      aria-hidden="true"
+                      className="flex h-9 w-9 items-center justify-center rounded-full bg-teal-800 text-lg font-extrabold text-white"
                     >
-                      🛡{t('admin.title')}
+                      {(user.display_name || user.username).charAt(0).toUpperCase()}
+                    </span>
+                    <Link to="/profile" className="max-w-[10rem] truncate font-bold hover:underline">
+                      {user.display_name || user.username}
                     </Link>
-                  )}
+                  </span>
                   <button
                     type="button"
                     onClick={() => void signOut()}
@@ -110,73 +281,71 @@ export function Layout() {
                   >
                     {t('auth.logout')}
                   </button>
-                </>
+                </div>
               ) : (
-                <>
-                  <Link
-                    to="/login"
-                    className="touch-target flex items-center rounded-lg bg-stone-100 px-3 py-2 text-base font-bold hover:bg-stone-200"
-                  >
-                    {t('auth.loginBtn')}
-                  </Link>
-                  <Link
-                    to="/register"
-                    className="touch-target flex items-center rounded-lg bg-teal-800 px-3 py-2 text-base font-extrabold text-white hover:bg-teal-900"
-                  >
-                    {t('auth.registerBtn')}
-                  </Link>
-                </>
+                <details className="relative">
+                  <summary className="touch-target cursor-pointer list-none rounded-lg bg-teal-800 px-4 py-2 text-base font-extrabold text-white hover:bg-teal-900">
+                    {t('auth.accountMenu')}
+                  </summary>
+                  <div className="absolute end-0 z-10 mt-2 flex w-48 flex-col rounded-xl border border-stone-200 bg-white p-2 shadow-lg">
+                    <Link
+                      to="/login"
+                      className="rounded-lg px-3 py-2 font-bold hover:bg-stone-100"
+                    >
+                      {t('auth.loginBtn')}
+                    </Link>
+                    <Link
+                      to="/register"
+                      className="rounded-lg px-3 py-2 font-bold hover:bg-stone-100"
+                    >
+                      {t('auth.registerBtn')}
+                    </Link>
+                  </div>
+                </details>
               ))}
-            <label className="flex items-center gap-1 text-sm">
-              {t('nav.language')}
-              <select
-                aria-label={t('nav.language')}
-                value={lang}
-                onChange={(e) => changeLanguage(e.target.value)}
-                className="touch-target rounded-lg border-2 border-stone-400 bg-white px-2 py-1 text-base text-black"
-              >
-                <option value="my">မြန်မာ</option>
-                <option value="en">English</option>
-              </select>
-            </label>
-            <button
-              type="button"
-              onClick={toggleDiscreet}
-              aria-pressed={discreet}
-              className="touch-target rounded-lg bg-stone-100 px-3 py-2 text-base font-bold hover:bg-stone-200"
-            >
-              {t('nav.discreet')}
-            </button>
-            <button
-              type="button"
-              onClick={quickExit}
-              aria-keyshortcuts="Alt+Shift+X"
-              className="touch-target rounded-lg bg-red-700 px-4 py-2 text-base font-extrabold text-white hover:bg-red-800"
-            >
-              {t('nav.quickExit')}
-            </button>
           </div>
         </div>
       </header>
 
-      <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
-        {discreet ? (
-          <section aria-label={t('neutral.title')} className="rounded-2xl bg-white p-6 text-lg text-stone-800 shadow">
-            <h1 className="text-2xl font-bold">{t('neutral.title')}</h1>
-            <p className="mt-3">{t('neutral.text')}</p>
-            <p className="mt-4 text-base text-stone-500">{t('nav.discreetOn')}</p>
-          </section>
-        ) : (
+      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 lg:flex-row">
+        <aside className="w-full shrink-0 lg:w-60">
+          <nav aria-label={t('nav.menu')} className="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-stone-200">
+            {NAV_SECTIONS.map((section) => (
+              <div key={section.titleKey} className="mb-3 last:mb-0">
+                <p className="px-2 pb-1 text-sm font-extrabold uppercase tracking-wide text-stone-500">
+                  {t(section.titleKey)}
+                </p>
+                <ul className="space-y-1">
+                  {section.items.map((item) => (
+                    <li key={item.to}>
+                      <NavLink
+                        to={item.to}
+                        end={item.to === '/'}
+                        className={({ isActive }) =>
+                          `touch-target flex items-center rounded-lg px-3 py-2 text-base ${
+                            isActive ? 'bg-teal-800 font-bold text-white' : 'hover:bg-stone-100'
+                          }`
+                        }
+                      >
+                        {t(item.key)}
+                      </NavLink>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </nav>
+        </aside>
+
+        <main id="main" className="min-w-0 flex-1">
           <Outlet />
-        )}
-      </main>
+        </main>
+      </div>
 
       <footer className="border-t-2 border-stone-300 bg-white px-4 py-4 text-center text-base text-stone-700">
         <p>{t('footer.privacy')}</p>
         <p className="mt-1 font-bold">{t('footer.demo')}</p>
-        <p className="mt-1 text-sm">
-          {t('quickExit.title')}: {t('quickExit.hint')}
-        </p>
+        <p className="mt-1 text-sm">{t('nav.discreetHint')}</p>
       </footer>
     </div>
   )

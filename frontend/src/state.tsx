@@ -32,9 +32,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null)
   const [authLoading, setAuthLoading] = useState(true)
 
-  // Discreet mode: neutral title so the tab does not show what the page is.
+  // Discreet mode: plain notes-app title, so the tab shows nothing about this site.
   useEffect(() => {
-    document.title = discreet ? t('neutral.title') : 'HerShield'
+    document.title = discreet ? 'Notes' : 'HerShield'
   }, [discreet, t])
 
   const refreshAuth = useCallback(async () => {

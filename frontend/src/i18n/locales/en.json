@@ -18,7 +18,11 @@
     "discreet": "Discreet mode",
     "discreetOn": "Discreet mode on",
     "menu": "Menu",
-    "helper": "Find a Helper"
+    "helper": "Find a Helper",
+    "sectionMain": "Main",
+    "sectionProtect": "My protection",
+    "sectionHelp": "Help & planning",
+    "discreetHint": "Discreet mode turns this site into a simple notes app with no HerShield text. Tap the same button (or Alt+Shift+X) to come back; if you set a PIN it is asked first. It cannot erase browser history or notifications."
   },
   "footer": {
     "privacy": "Your journal, contacts and safety plan stay only on this device. Nothing personal is sent to the server.",
@@ -33,7 +37,7 @@
     "talkNow": "Talk to support now",
     "checkSigns": "Check if this is abuse",
     "safetyNowTitle": "Not safe right now?",
-    "safetyNowText": "If someone is nearby or you must leave quickly, use Quick Exit (top right) or Discreet mode (the button below). When it is safer, Find Help lists support services.",
+    "safetyNowText": "If someone is nearby or you must leave quickly, tap Discreet mode (the button in the header): the site becomes a plain notes app. When it is safer, Find Help lists support services.",
     "privacyTitle": "Your privacy on HerShield",
     "privacyNoAccount": "No account needed",
     "privacyDeviceOnly": "Your journal stays on this device",
@@ -218,7 +222,7 @@
     "faq1q": "Can someone legally demand my passwords or phone?",
     "faq1a": "Demanding passwords, checking messages without consent and forcing location sharing can be signs of digital abuse and coercive control. (Prototype sample answer — verified legal text to be added.)",
     "faq2q": "What should I do if I am in immediate danger?",
-    "faq2a": "If it is safe, contact emergency services or a trusted person nearby, or go to a safe public place. Use Quick Exit if you need to leave this site quickly.",
+    "faq2a": "If it is safe, contact emergency services or a trusted person nearby, or go to a safe public place. If you need to leave this site quickly, tap Discreet mode (it turns the site into a notes app).",
     "faq3q": "Where can I get legal advice?",
     "faq3a": "See Find Help for legal-aid organisations. (Demo listings in this prototype.)"
   },
@@ -306,7 +310,8 @@
       "weak_password": "Password must be at least 8 characters.",
       "invalid_username": "Username must be 3–32 characters (letters, numbers, . _ -).",
       "generic": "Something went wrong. Please try again."
-    }
+    },
+    "accountMenu": "Account"
   },
   "profile": {
     "title": "Build your profile",
@@ -380,8 +385,8 @@
     "safetyCheckBtn": "Check my safety answers",
     "safetyContinueAnyway": "Continue to questions anyway",
     "safetyMsg": {
-      "not_safe_now": "You said you are not safe to answer right now. You can stop here — use Quick Exit if you need to leave, or open Find Help / Safety Plan when it is safer.",
-      "person_nearby": "The person may be nearby. Consider stopping and using Quick Exit if you need to leave this page quickly.",
+      "not_safe_now": "You said you are not safe to answer right now. You can stop here. To leave this page quickly, tap Discreet mode in the header (it becomes a notes app). When it is safer, open Find Help or your Safety Plan.",
+      "person_nearby": "The person may be nearby. Tap Discreet mode in the header (the site becomes a notes app) if you need to leave this page quickly, and consider stopping here.",
       "death_threat_or_weapon": "A death threat or weapon was mentioned. If you can do so safely, contacting emergency services or a trusted person nearby may help.",
       "children_unsafe": "Children or vulnerable people may be unsafe right now. Safety planning and support services can help you think through next steps.",
       "urgent_medical": "Urgent medical help may be needed. Medical services in Find Help can explain options.",
