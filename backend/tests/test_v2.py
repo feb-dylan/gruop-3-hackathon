@@ -105,6 +105,29 @@ def test_triage_merges_story_scenarios_and_checker():
     assert set(known["indicators"]) == {"digital", "physical"}
 
 
+def test_safe_plan_ordering_and_cap():
+    plan = client.post(
+        "/api/support/plan",
+        json={
+            "indicators": ["physical", "sexual", "digital", "coercive_control", "emotional", "economic"],
+            "safety_messages": ["person_nearby"],
+            "checker": {"password_shared": True, "location_forced": True, "safe_device": False},
+            "language": "en",
+        },
+    ).json()
+    ids = [s["id"] for s in plan["steps"]]
+    assert ids[0] == "immediate_safety"
+    assert ids[-1] == "send_case"
+    assert len(ids) <= 6
+    assert "medical_care" in ids
+    assert "safer_device" in ids
+
+    empty = client.post(
+        "/api/support/plan", json={"indicators": [], "language": "my"}
+    ).json()
+    assert [s["id"] for s in empty["steps"]] == ["legal_info", "send_case"]
+
+
 def test_auth_register_profile_login_logout():
     username = f"user_{uuid.uuid4().hex[:8]}"
     r = client.post("/api/auth/register", json={"username": username, "password": "correct-horse-1"})

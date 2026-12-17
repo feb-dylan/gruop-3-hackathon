@@ -294,3 +294,133 @@ def triage(text: str = "", scenario_ids: list[str] | None = None, known_categori
 
     return {"indicators": cats, "next_steps": next_steps, "followup": followup}
 
+
+# --- Safe Steps: one thing at a time, in a safe order -------------------------
+# After screening, a frightened user should not face a grid of links.
+# The plan orders a small number of concrete steps by safety logic and the
+# UI shows ONE step at a time (Done -> next). Titles/details are localized
+# server-side; 'link' is a frontend route, 'legal_info' is category-mapped
+# by the frontend, and 'send_case' opens the consent form in chat.
+
+SAFE_STEP_LIBRARY: dict[str, dict] = {
+    "immediate_safety": {
+        "title_en": "Make yourself safer right now",
+        "title_my": "ယခု သင့်ကိုယ်သင် ပိုမိုဘေးကင်းအောင် လုပ်ပါ",
+        "detail_en": "If someone is nearby, you can stop here. Use Quick Exit (top right) or Discreet mode, move toward people or a safer place, and contact a trusted person or emergency services if you can do so safely.",
+        "detail_my": "တစ်စုံတစ်ဦး အနားတွင်ရှိပါက ဤနေရာတွင် ရပ်တန့်နိုင်ပါသည်။ အရေးပေါ် ထွက်ခွာရန် (ညာဘက်အပေါ်) သို့မဟုတ် လျှို့ဝှက်ပုံစံကို အသုံးပြုပါ၊ လူများရှိရာသို့ သို့မဟုတ် ပိုမိုဘေးကင်းသောနေရာသို့ ရွေ့ပါ၊ လုံခြုံစွာ ဆက်သွယ်နိုင်ပါက ယုံကြည်ရသူ သို့မဟုတ် အရေးပေါ်ဝန်ဆောင်မှုများကို ဆက်သွယ်ပါ။",
+        "link": "/help",
+    },
+    "save_evidence": {
+        "title_en": "Save evidence safely",
+        "title_my": "အထောက်အထားကို လုံခြုံစွာ သိမ်းဆည်းပါ",
+        "detail_en": "Screenshots or recordings showing sender, date and content. Store copies somewhere only you can access — the Journal records dates on this device.",
+        "detail_my": "ပို့သူ၊ ရက်စွဲနှင့် အကြောင်းအရာကို ပြသသည့် ဖန်သားပြင်ဓာတ်ပုံများ သို့မဟုတ် အသံသွင်းချက်များ။ မိတ္တူများကို သင်တစ်ဦးတည်းသာ ဝင်ရောက်နိုင်သောနေရာတွင် သိမ်းထားပါ — မှတ်တမ်းတွင် ရက်စွဲများကို ဤစက်ပေါ်တွင် မှတ်သားနိုင်ပါသည်။",
+        "link": "/journal",
+    },
+    "medical_care": {
+        "title_en": "Get medical care",
+        "title_my": "ဆေးကုသမှု ရယူပါ",
+        "detail_en": "For injuries, sexual assault, or pregnancy concerns, medical services can treat injuries and explain time-sensitive options. You can seek care even if you have already washed or changed clothes — care is still possible.",
+        "detail_my": "ထိခိုက်ဒဏ်ရာ၊ လိင်ပိုင်းဆိုင်ရာ အကြမ်းဖက်မှု သို့မဟုတ် ကိုယ်ဝန်နှင့်ပတ်သက်သော စိုးရိမ်မှုများအတွက် ဆေးဘက်ဆိုင်ရာ ဝန်ဆောင်မှုများက ကုသပေးနိုင်ပြီး အချိန်နှင့်သက်ဆိုင်သော ရွေးချယ်ခွင့်များကို ရှင်းပြနိုင်ပါသည်။ သင်သည် ရေချိုးပြီးဖြစ်စေ အဝတ်အစားလဲပြီးဖြစ်စေ ကုသမှု ရယူနိုင်ပါသည် — စောင့်ရှောက်မှု ရရှိနိုင်ဆဲဖြစ်သည်။",
+        "link": "/help",
+    },
+    "safer_device": {
+        "title_en": "Use a safer device for sensitive changes",
+        "title_my": "ထိခိုက်လွယ်သော ပြောင်းလဲမှုများအတွက် ပိုမိုဘေးကင်းသောစက်ကို အသုံးပြုပါ",
+        "detail_en": "If this phone may be monitored, do not change passwords here yet — sudden changes can alert the person. A trusted person's phone or a library computer is safer.",
+        "detail_my": "ဤဖုန်းကို စောင့်ကြည့်ခံနေရပါက ဤနေရာတွင် စကားဝှက်များကို ယခုမပြောင်းလဲပါနှင့် — ရုတ်တရက်အပြောင်းအလဲများက ထိုသူကို သတိပေးနိုင်ပါသည်။ ယုံကြည်ရသူ၏ဖုန်း သို့မဟုတ် စာကြည့်တိုက်ကွန်ပျူတာက ပိုမိုဘေးကင်းပါသည်။",
+        "link": "/digital-safety",
+    },
+    "trusted_person": {
+        "title_en": "Tell one trusted person",
+        "title_my": "ယုံကြည်ရသူ တစ်ဦးကို တိုင်ပင်ပါ",
+        "detail_en": "Choose someone safe, tell them what is happening and when/how to contact you safely. Add them to your Safety Plan so their details are one tap away.",
+        "detail_my": "လုံခြုံသောသူကို ရွေးချယ်ပါ၊ ဖြစ်ပျက်နေသည်နှင့် လုံခြုံစွာ ဆက်သွယ်ရမည့်အချိန်/နည်းလမ်းကို ပြောပြပါ။ ၎င်းတို့ကို သင့် ဘေးကင်းရေးအစီအစဉ်တွင် ထည့်သွင်းထားပါ — ထိုသို့ဖြင့် အသေးစိတ်ကို တစ်ချက်နှိပ်ရုံဖြင့် ရနိုင်ပါသည်။",
+        "link": "/safety-plan",
+    },
+    "pack_documents": {
+        "title_en": "Prepare documents & essentials",
+        "title_my": "စာရွက်စာတမ်းများနှင့် မရှိမဖြစ်ပစ္စည်းများကို ပြင်ဆင်ပါ",
+        "detail_en": "Copies of ID, charged phone, some money, medicine, spare keys, children's essentials — packed where you can reach them quickly if you must leave.",
+        "detail_my": "မှတ်ပုံတင်မိတ္တူများ၊ အားသွင်းထားသောဖုန်း၊ အရေးပေါ်သုံးငွေ၊ ဆေးဝါး၊ အပိုသော့များ၊ ကလေးများအတွက် မရှိမဖြစ်ပစ္စည်းများ — လျင်မြန်စွာ ထွက်ခွာရပါက အမြန်ယူနိုင်သောနေရာတွင် ထုပ်ပိုးထားပါ။",
+        "link": "/safety-plan",
+    },
+    "digital_lockdown": {
+        "title_en": "Lock down accounts & location",
+        "title_my": "အကောင့်များနှင့် တည်နေရာကို လုံခြုံအောင်လုပ်ပါ",
+        "detail_en": "From a safer device: change passwords (email first), turn on two-factor authentication, review logged-in sessions, and stop live-location sharing.",
+        "detail_my": "ပိုမိုဘေးကင်းသောစက်မှ: စကားဝှက်များကို ပြောင်းလဲပါ (အီးမေးလ်မှ စတင်ပါ)၊ နှစ်ဆင့်ခံ လုံခြုံရေး ဖွင့်ပါ၊ ဝင်ရောက်ထားသော ဆက်ရှင်များကို ပြန်လည်စစ်ဆေးပါ၊ live location မျှဝေမှုကို ရပ်ပါ။",
+        "link": "/digital-safety",
+    },
+    "journal_record": {
+        "title_en": "Write what happened in your Journal",
+        "title_my": "ဖြစ်ပျက်ခဲ့သည်ကို သင့်မှတ်တမ်းတွင် မှတ်သားပါ",
+        "detail_en": "Date, what happened, exact words or threats, who was present. Factual notes help the helper and, later, legal support.",
+        "detail_my": "ရက်စွဲ၊ ဖြစ်ပျက်ခဲ့သည်များ၊ အတိအကျစကားလုံးများ သို့မဟုတ် ခြိမ်းခြောက်မှုများ၊ မည်သူရှိနေခဲ့သည်ကို မှတ်သားပါ။ အမှန်အတိုင်း မှတ်ချက်များသည် အကူအညီပေးသူနှင့် နောက်ပိုင်းတွင် ဥပဒေပံ့ပိုးမှုကို ကူညီပေးပါသည်။",
+        "link": "/journal",
+    },
+    "legal_info": {
+        "title_en": "Read your rights for this situation",
+        "title_my": "ဤအခြေအနေအတွက် သင့်အခွင့်အရေးများကို ဖတ်ရှုပါ",
+        "detail_en": "Plain-language laws with sources — including where Myanmar law still has gaps. General information, not legal advice.",
+        "detail_my": "ရင်းမြစ်များပါသော ရှင်းလင်းသော ဥပဒေအချက်အလက်များ — မြန်မာဥပဒေတွင် အားနည်းချက်များ ရှိနေသေးသည့်နေရာများလည်း ပါဝင်ပါသည်။ အထွေထွေအချက်အလက်ဖြစ်ပြီး ဥပဒေအကြံဉာဏ် မဟုတ်ပါ။",
+        "link": None,
+    },
+    "send_case": {
+        "title_en": "Send your case to a helper",
+        "title_my": "သင့်အမှုကိစ္စကို အကူအညီပေးသူထံ ပို့ပါ",
+        "detail_en": "Only what you write in the form is shared, and only with your consent choices. The helper can guide you and prepare a police packet if you agree.",
+        "detail_my": "ပုံစံတွင် သင်ရေးသားသည်ကိုသာ မျှဝေပေးပြီး သင်၏ သဘောတူရွေးချယ်မှုများနှင့်အညီသာ ဖြစ်ပါသည်။ အကူအညီပေးသူက လမ်းညွှန်ပေးနိုင်ပြီး သင် သဘောတူပါက ရဲထံ ပို့ရန် အစီရင်ခံစာ ပြင်ဆင်ပေးနိုင်ပါသည်။",
+        "link": None,
+        "action": "case-form",
+    },
+}
+
+
+def build_safe_steps(indicators: list[str], safety_messages: list[str] | None = None, checker: dict | None = None, language: str = "en") -> dict:
+    """Ordered, capped (max 6) single-step plan. Safety logic first, send-case last."""
+    lang = "my" if language == "my" else "en"
+    checker = checker or {}
+    ind = set(indicators or [])
+    order: list[str] = []
+
+    def add(step_id: str) -> None:
+        if step_id not in order:
+            order.append(step_id)
+
+    if safety_messages:
+        add("immediate_safety")
+    if ind & {"physical", "emotional", "digital", "coercive_control"}:
+        add("save_evidence")
+    if ind & {"physical", "sexual"}:
+        add("medical_care")
+    if "digital" in ind or "coercive_control" in ind or checker.get("password_shared") or checker.get("location_forced"):
+        add("safer_device")
+    if ind:
+        add("trusted_person")
+    if ind & {"physical", "sexual", "coercive_control"}:
+        add("pack_documents")
+    if "digital" in ind:
+        add("digital_lockdown")
+    if ind:
+        add("journal_record")
+    add("legal_info")
+    add("send_case")
+
+    if len(order) > 6:
+        order = order[:5] + ["send_case"]
+
+    steps = []
+    for step_id in order:
+        entry = SAFE_STEP_LIBRARY[step_id]
+        steps.append(
+            {
+                "id": step_id,
+                "title": entry[f"title_{lang}"],
+                "detail": entry[f"detail_{lang}"],
+                "link": entry.get("link"),
+                "action": entry.get("action"),
+            }
+        )
+    return {"steps": steps}
+

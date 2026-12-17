@@ -216,10 +216,27 @@ export function submitTriage(body: {
   text?: string
   scenario_ids?: string[]
   known_categories?: string[]
-  checker?: { password_shared?: boolean; location_forced?: boolean }
+  checker?: { password_shared?: boolean; location_forced?: boolean; safe_device?: boolean }
   language: AnswerLanguage
 }): Promise<TriageResult> {
   return sendJson<TriageResult>('POST', '/api/support/triage', body)
+}
+
+export interface SafeStep {
+  id: string
+  title: string
+  detail: string
+  link: string | null
+  action?: string
+}
+
+export function buildSafePlan(body: {
+  indicators: string[]
+  safety_messages?: string[]
+  checker?: { password_shared?: boolean; location_forced?: boolean; safe_device?: boolean }
+  language: AnswerLanguage
+}): Promise<{ steps: SafeStep[] }> {
+  return sendJson('POST', '/api/support/plan', body)
 }
 
 export function searchLegal(

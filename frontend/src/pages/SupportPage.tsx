@@ -7,6 +7,7 @@ import {
   ApiError,
   answerLanguage,
   assessQuiz,
+  buildSafePlan,
   fetchQuiz,
   fetchScenarioCards,
   safetyCheck,
@@ -17,6 +18,7 @@ import {
   type ChatResult,
   type QuizData,
   type SafetyResult,
+  type SafeStep,
   type ScenarioCard,
   type TriageResult,
 } from '../lib/api'
@@ -204,6 +206,7 @@ export function SupportPage() {
   const [followup, setFollowup] = useState<TriageResult['followup']>(null)
   const [followupsDone, setFollowupsDone] = useState(0)
   const [quizIndex, setQuizIndex] = useState(0)
+  const [safeSteps, setSafeSteps] = useState<(SafeStep & { done: boolean; skipped: boolean })[]>([])
 
   const [messages, setMessages] = useState<Message[]>([])
   const [draft, setDraft] = useState(initialAsk)
@@ -292,6 +295,7 @@ export function SupportPage() {
       const assessed = await assessQuiz(category, answers)
       setResult(assessed)
       setStage('result')
+      void loadSafePlan(assessed.indicators)
     } catch {
       setAssessError(true)
     }
@@ -299,21 +303,105 @@ export function SupportPage() {
 
   function checkerSignals() {
     const stored = load<Record<string, string>>(STORAGE_KEYS.digital, {})
-    return { password_shared: stored.q7 === 'no', location_forced: stored.q3 === 'no' }
+    return { password_shared: stored.q7 === 'no', location_forced: stored.q3 === 'no', safe_device: stored.q9 === 'yes' }
   }
 
-  function applyTriage(res: TriageResult) {
+  async function applyTriage(res: TriageResult) {
     setTriageCats(res.indicators)
     setResult({ indicators: res.indicators, next_steps: res.next_steps })
     setFollowup(res.followup)
     setStage('result')
+    await loadSafePlan(res.indicators)
+  }
+
+  function persistSafeSteps(next: (SafeStep & { done: boolean; skipped: boolean })[], indicators: string[]) {
+    try {
+      localStorage.setItem(
+        'hershield.safeSteps.v1',
+        JSON.stringify({
+          indicators,
+          steps: next.map((s) => ({ id: s.id, done: s.done, skipped: s.skipped })),
+        }),
+      )
+    } catch {
+      // storage unavailable: steps still work this visit
+    }
+  }
+
+  async function loadSafePlan(indicators: string[]) {
+    try {
+      const res = await buildSafePlan({
+        indicators,
+        safety_messages: safetyResult?.messages ?? [],
+        checker: checkerSignals(),
+        language: lang,
+      })
+      const doneById = new Map<string, { done: boolean; skipped: boolean }>()
+      try {
+        const raw = localStorage.getItem('hershield.safeSteps.v1')
+        if (raw) {
+          const parsed = JSON.parse(raw) as {
+            indicators?: string[]
+            steps?: { id: string; done: boolean; skipped: boolean }[]
+          }
+          if ((parsed.indicators ?? []).join(',') === indicators.join(',')) {
+            for (const s of parsed.steps ?? []) {
+              doneById.set(s.id, { done: !!s.done, skipped: !!s.skipped })
+            }
+          }
+        }
+      } catch {
+        // ignore corrupted saved state
+      }
+      setSafeSteps(
+        res.steps.map((s) => ({
+          ...s,
+          done: doneById.get(s.id)?.done ?? false,
+          skipped: doneById.get(s.id)?.skipped ?? false,
+        })),
+      )
+    } catch {
+      setSafeSteps([])
+    }
+  }
+
+  function advanceStep(id: string, done: boolean) {
+    setSafeSteps((prev) => {
+      const next = prev.map((s) => (s.id === id ? { ...s, done: done || s.done, skipped: !done } : s))
+      persistSafeSteps(next, result?.indicators ?? triageCats)
+      return next
+    })
+  }
+
+  function legalRightsLink(): string {
+    const primary = result?.indicators[0] ?? triageCats[0] ?? category
+    const mapped =
+      (
+        {
+          physical: 'domestic_violence',
+          emotional: 'domestic_violence',
+          sexual: 'sexual_violence',
+          economic: 'economic',
+          digital: 'digital_abuse',
+          coercive_control: 'domestic_violence',
+        } as Record<string, string>
+      )[primary] ?? 'domestic_violence'
+    return `/rights?category=${mapped}`
+  }
+
+  function openCaseFormAndGoChat() {
+    openCaseForm()
+    setStage('chat')
+    window.setTimeout(() => {
+      document.getElementById('case-form')?.scrollIntoView({ behavior: 'smooth' })
+    }, 80)
   }
 
   async function submitStory() {
     if (!storyText.trim()) return
     setAssessError(false)
     try {
-      applyTriage(
+      await applyTriage(
         await submitTriage({ text: storyText.trim(), checker: checkerSignals(), language: lang }),
       )
     } catch {
@@ -325,7 +413,7 @@ export function SupportPage() {
     if (selectedCards.length === 0) return
     setAssessError(false)
     try {
-      applyTriage(
+      await applyTriage(
         await submitTriage({
           scenario_ids: selectedCards,
           checker: checkerSignals(),
@@ -351,7 +439,7 @@ export function SupportPage() {
         checker: checkerSignals(),
         language: lang,
       })
-      applyTriage(res)
+      await applyTriage(res)
       if (doneCount >= 2) setFollowup(null)
     } catch {
       setAssessError(true)
@@ -915,39 +1003,103 @@ export function SupportPage() {
               </div>
             </div>
           )}
-          <h2 className="mt-5 text-xl font-bold">{t('supportFlow.nextSteps')}</h2>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {result.next_steps.map((code) => {
-              const step = NEXT_STEP_ROUTES[code]
-              if (!step) return null
+          <div className="mt-5">
+            <h2 className="text-xl font-extrabold">🧭 {t('supportFlow.safeTitle')}</h2>
+            {(() => {
+              const currentIndex = safeSteps.findIndex((s) => !s.done && !s.skipped)
+              const current = currentIndex >= 0 ? safeSteps[currentIndex] : null
+              if (!current) {
+                return safeSteps.length > 0 ? (
+                  <div className="mt-3 rounded-2xl bg-teal-50 p-5 ring-2 ring-teal-800">
+                    <h3 className="text-xl font-extrabold">🏁 {t('supportFlow.allDoneTitle')}</h3>
+                    <p className="mt-2 text-lg">{t('supportFlow.allDoneText')}</p>
+                  </div>
+                ) : null
+              }
               return (
-                <button
-                  key={code}
-                  type="button"
-                  onClick={() =>
-                    void navigate(
-                      code === 'rights'
-                        ? `/rights?category=${
-                            (
-                              {
-                                physical: 'domestic_violence',
-                                emotional: 'domestic_violence',
-                                sexual: 'sexual_violence',
-                                economic: 'economic',
-                                digital: 'digital_abuse',
-                                coercive_control: 'domestic_violence',
-                              } as Record<string, string>
-                            )[category] ?? 'domestic_violence'
-                          }`
-                        : step.to,
-                    )
-                  }
-                  className="touch-target rounded-xl bg-teal-700 px-4 py-2 font-bold text-white hover:bg-teal-800"
+                <div
+                  className={`mt-3 rounded-2xl p-5 ring-2 ${
+                    current.id === 'immediate_safety' ? 'bg-red-50 ring-red-300' : 'bg-teal-50 ring-teal-800'
+                  }`}
                 >
-                  {t(step.labelKey)} →
-                </button>
+                  <p className="font-bold text-teal-900">
+                    {t('supportFlow.stepOf', { n: currentIndex + 1, total: safeSteps.length })}
+                  </p>
+                  <h3 className="mt-1 text-2xl font-extrabold">{current.title}</h3>
+                  <p className="mt-2 text-lg">{current.detail}</p>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {current.action === 'case-form' ? (
+                      <button
+                        type="button"
+                        onClick={openCaseFormAndGoChat}
+                        className="touch-target rounded-2xl bg-rose-700 px-6 py-3 text-lg font-extrabold text-white hover:bg-rose-800"
+                      >
+                        🛡️ {t('supportFlow.actionCase')}
+                      </button>
+                    ) : current.link ? (
+                      <Link
+                        to={current.id === 'legal_info' ? legalRightsLink() : current.link}
+                        className="touch-target flex items-center rounded-2xl bg-teal-800 px-6 py-3 text-lg font-extrabold text-white hover:bg-teal-900"
+                      >
+                        {t('supportFlow.actionLink')} →
+                      </Link>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => advanceStep(current.id, true)}
+                      className="touch-target rounded-2xl bg-rose-700 px-6 py-3 text-lg font-extrabold text-white hover:bg-rose-800"
+                    >
+                      ✅ {t('supportFlow.doneNext')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => advanceStep(current.id, false)}
+                      className="touch-target rounded-2xl bg-white px-6 py-3 font-bold ring-2 ring-stone-400 hover:bg-stone-100"
+                    >
+                      {t('supportFlow.skipStep')}
+                    </button>
+                  </div>
+                </div>
               )
-            })}
+            })()}
+            <details className="mt-4">
+              <summary className="touch-target cursor-pointer font-bold text-teal-900">
+                {t('supportFlow.moreOptions')} ({result.next_steps.length})
+              </summary>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {result.next_steps.map((code) => {
+                  const step = NEXT_STEP_ROUTES[code]
+                  if (!step) return null
+                  return (
+                    <button
+                      key={code}
+                      type="button"
+                      onClick={() =>
+                        void navigate(
+                          code === 'rights'
+                            ? `/rights?category=${
+                                (
+                                  {
+                                    physical: 'domestic_violence',
+                                    emotional: 'domestic_violence',
+                                    sexual: 'sexual_violence',
+                                    economic: 'economic',
+                                    digital: 'digital_abuse',
+                                    coercive_control: 'domestic_violence',
+                                  } as Record<string, string>
+                                )[category] ?? 'domestic_violence'
+                              }`
+                            : step.to,
+                        )
+                      }
+                      className="touch-target rounded-xl bg-teal-700 px-4 py-2 font-bold text-white hover:bg-teal-800"
+                    >
+                      {t(step.labelKey)} →
+                    </button>
+                  )
+                })}
+              </div>
+            </details>
           </div>
           <div className="mt-5 flex flex-wrap gap-3">
             <button
@@ -1027,17 +1179,38 @@ export function SupportPage() {
                     <div className="mt-3">
                       <p className="font-bold">{t('support.suggestionsTitle')}</p>
                       <div className="mt-1 flex flex-wrap gap-2">
-                        {msg.result.suggestions.map((suggestion, idx) => (
+                        {msg.result.suggestions.slice(0, 1).map((suggestion) => (
                           <button
-                            key={`${suggestion}-${idx}`}
+                            key={suggestion}
                             type="button"
-                            onClick={() => void navigate(CHAT_SUGGESTION_LINKS[idx] ?? '/dashboard')}
-                            className="touch-target rounded-xl bg-teal-700 px-3 py-2 font-bold text-white hover:bg-teal-800"
+                            onClick={() => void navigate(CHAT_SUGGESTION_LINKS[0] ?? '/dashboard')}
+                            className="touch-target rounded-xl bg-rose-700 px-4 py-2 font-extrabold text-white hover:bg-rose-800"
                           >
                             {suggestion} →
                           </button>
                         ))}
                       </div>
+                      {msg.result.suggestions.length > 1 && (
+                        <details className="mt-2">
+                          <summary className="touch-target cursor-pointer font-bold text-teal-900">
+                            {t('supportFlow.moreOptions')}
+                          </summary>
+                          <div className="mt-1 flex flex-wrap gap-2">
+                            {msg.result.suggestions.slice(1).map((suggestion, idx) => (
+                              <button
+                                key={`${suggestion}-${idx}`}
+                                type="button"
+                                onClick={() =>
+                                  void navigate(CHAT_SUGGESTION_LINKS[idx + 1] ?? '/dashboard')
+                                }
+                                className="touch-target rounded-xl bg-teal-700 px-3 py-2 font-bold text-white hover:bg-teal-800"
+                              >
+                                {suggestion} →
+                              </button>
+                            ))}
+                          </div>
+                        </details>
+                      )}
                     </div>
                   )}
                   {msg.result && (
@@ -1103,7 +1276,7 @@ export function SupportPage() {
           </form>
 
         {messages.length > 0 && (
-          <div className="mt-4 rounded-2xl bg-white p-5 shadow">
+          <div id="case-form" className="mt-4 rounded-2xl bg-white p-5 shadow">
             {!showCaseForm ? (
               <button
                 type="button"
