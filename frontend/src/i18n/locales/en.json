@@ -343,5 +343,41 @@
       "recording_failed": "Recording failed. Please try again.",
       "generic": "Recording failed. Please try again."
     }
+  },
+  "guide": {
+    "intro": {
+      "home": "HerShield. Your safety, your rights, your voice. Get support, make a safety plan, or search laws below.",
+      "dashboard": "Dashboard. Choose AI Support, Safety Plan, Digital Safety, Know Your Rights, Find Help, or Journal.",
+      "support": "AI Support. First, safety questions. You can skip any question, or ask anything in chat.",
+      "safetyPlan": "Safety Plan. Trusted contacts, safe places, and documents. Everything is saved only on this device.",
+      "digitalSafety": "Digital Safety Checker. Answer the questions, then read your next steps and guides.",
+      "rights": "Know Your Rights. Search legal information and read scenarios with sources.",
+      "journal": "Private Journal. Record incidents on this device only. You can attach photos, audio, or video.",
+      "help": "Find Help. Listings in this prototype are demo data. Verified contacts will replace them.",
+      "login": "Log in. Normal user account. Your journal stays on your device.",
+      "register": "Create account. After registering, you can build your profile.",
+      "profile": "Your profile. These questions are optional and help personalise HerShield.",
+      "notFound": "Page not found."
+    },
+    "currentPage": "Current page.",
+    "hint": {
+      "open": "Press Enter to open it.",
+      "use": "Press Enter to use it.",
+      "type": "Type here.",
+      "space": "Press Space to change it.",
+      "arrowsChange": "Use the arrow keys to change it.",
+      "arrowsSelect": "Use the arrow keys to select."
+    },
+    "state": {
+      "selected": "selected",
+      "notSelected": "not selected",
+      "checked": "checked",
+      "notChecked": "not checked",
+      "unavailable": "Unavailable right now."
+    },
+    "changed": "{{name}}: {{value}}",
+    "shortcut": "Shortcut: {{keys}}.",
+    "hearAgain": "Hear this page again",
+    "toggle": "Speak guidance"
   }
 }

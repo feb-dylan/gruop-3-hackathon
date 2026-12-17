@@ -2,6 +2,8 @@ import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Outlet } from 'react-router'
 
+import { REPEAT_GUIDE_EVENT, setGuideEnabled } from '../accessibility/spokenGuide'
+import { useGuideEnabled, useSpokenGuide } from '../hooks/useSpokenGuide'
 import { BlindGate } from './BlindGate'
 import { quickExit, useApp } from '../state'
 
@@ -19,6 +21,8 @@ const NAV = [
 export function Layout() {
   const { t, i18n } = useTranslation()
   const { discreet, toggleDiscreet, blindMode, blindLang, setBlindMode, user, authLoading, signOut } = useApp()
+  const guideOn = useGuideEnabled()
+  useSpokenGuide()
   const lang = i18n.language === 'en' ? 'en' : 'my'
 
   // Alt+Shift+X = Quick Exit (keyboard equivalent of the button).
@@ -172,6 +176,27 @@ export function Layout() {
       </main>
 
       <footer className="border-t-2 border-stone-300 bg-white px-4 py-4 text-center text-base text-stone-700">
+        <div className="mb-3 flex flex-wrap items-center justify-center gap-4">
+          <button
+            type="button"
+            aria-keyshortcuts="Alt+Shift+I"
+            onClick={() => window.dispatchEvent(new Event(REPEAT_GUIDE_EVENT))}
+            className={`touch-target rounded-xl px-4 py-2 font-bold ${
+              discreet ? 'bg-stone-200 text-stone-800' : 'bg-teal-800 text-white hover:bg-teal-900'
+            }`}
+          >
+            🔊 {t('guide.hearAgain')}
+          </button>
+          <label className="touch-target flex cursor-pointer items-center gap-2 font-bold">
+            <input
+              type="checkbox"
+              className="h-6 w-6"
+              checked={guideOn}
+              onChange={(e) => setGuideEnabled(e.target.checked)}
+            />
+            {t('guide.toggle')}
+          </label>
+        </div>
         <p>{t('footer.privacy')}</p>
         <p className="mt-1 font-bold">{t('footer.demo')}</p>
         <p className="mt-1 text-sm">

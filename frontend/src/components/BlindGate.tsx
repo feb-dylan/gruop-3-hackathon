@@ -19,6 +19,13 @@ export function BlindGate() {
   })
   const [lang, setLang] = useState<AnswerLanguage>(i18n.language === 'en' ? 'en' : 'my')
   const yesRef = useRef<HTMLButtonElement>(null)
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const prevFocusRef = useRef<HTMLElement | null>(null)
+
+  // Remember where focus was so closing the gate returns there.
+  useEffect(() => {
+    prevFocusRef.current = document.activeElement as HTMLElement | null
+  }, [])
 
   useEffect(() => {
     if (!asked) yesRef.current?.focus()
@@ -40,15 +47,37 @@ export function BlindGate() {
       }
       setBlindMode(true, lang)
     }
+    prevFocusRef.current?.focus?.()
   }
 
   useEffect(() => {
     if (asked) return
-    function onKey(event: KeyboardEvent) {
-      if (event.key === 'Escape') finish(false)
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        finish(false)
+        return
+      }
+      // Simple focus trap: keep Tab cycling inside the dialog.
+      if (event.key === 'Tab' && dialogRef.current) {
+        const focusables = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), input:not([disabled]), select, a[href], [tabindex]:not([tabindex="-1"])',
+          ),
+        ).filter((el) => el.offsetParent !== null)
+        if (focusables.length === 0) return
+        const first = focusables[0]
+        const last = focusables[focusables.length - 1]
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault()
+          last.focus()
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault()
+          first.focus()
+        }
+      }
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
     // finish is stable enough for this one-shot gate
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [asked, lang])
@@ -58,6 +87,7 @@ export function BlindGate() {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="blind-gate-title"

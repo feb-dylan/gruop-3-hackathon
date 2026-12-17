@@ -16,6 +16,7 @@ import {
   type SafetyResult,
 } from '../lib/api'
 import { fetchSpeechCapabilities, splitForSpeech, synthesizeSpeech, transcribeAudio, unlockAudio } from '../lib/speech'
+import { stopGuideVoice } from '../services/guideVoice'
 import { useApp } from '../state'
 
 interface Message {
@@ -94,6 +95,7 @@ export function SupportPage() {
   }
 
   async function speakReply(text: string) {
+    stopGuideVoice() // answers take over from guidance (MyETSI coordination)
     const run = ++speakRunRef.current
     speakAbortRef.current?.abort()
     const controller = new AbortController()
@@ -149,6 +151,7 @@ export function SupportPage() {
   const recorder = useAudioRecorder({
     silenceStopMs: 2000,
     onStart: () => {
+      stopGuideVoice() // never record over guidance speech
       stopSpeaking()
       setVoiceStatus(t('blind.listening'))
     },
@@ -173,6 +176,16 @@ export function SupportPage() {
       alive = false
     }
   }, [blindMode, blindLang])
+
+  // Spoken guidance pauses the spoken answer, so two voices never overlap.
+  useEffect(() => {
+    if (!blindMode) return
+    const handler = () => stopSpeaking()
+    window.addEventListener('hershield:guide-speaking', handler)
+    return () => window.removeEventListener('hershield:guide-speaking', handler)
+    // stopSpeaking only touches refs/setters, so the first-render closure stays valid.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [blindMode])
 
   const [stage, setStage] = useState<Stage>('safety')
   const [quiz, setQuiz] = useState<QuizData | null>(null)
