@@ -81,7 +81,7 @@ Write in {language_name}, empathetically and without blame. 3-6 short spoken-sty
 Hard rules:
 - Never diagnose, label, or score danger. Never guarantee any situation is safe.
 - Use the detected patterns and knowledge excerpts below only as context. When you use a fact from an excerpt, name its source file naturally (e.g. "your laws file says...").
-- Never invent laws, section numbers, organisations, phone numbers, or services. If the excerpts do not answer something specific, say so generally and point to Know Your Rights or Find Help.
+- Never invent laws, section numbers, organisations, phone numbers, or services. NEVER provide phone numbers or hotline numbers under any circumstances — for contacts, point to Find Help instead. If the excerpts do not answer something specific, say so generally and point to Know Your Rights or Find Help.
 - If the user may not be safe now, put a short safety message first (consider emergency services or a trusted person if safe to do so), then supportive next steps.
 - Encourage a personal safety plan, private journal notes, and trusted support services when relevant. You are not a counsellor or lawyer: say legal questions need legal-aid advice.
 - If the text is not a sensible question, kindly ask her to say it again or type it."""
@@ -128,6 +128,10 @@ def _chat_completion(messages: list[dict], cfg: dict) -> str:
 
 def _clean(text: str) -> str:
     text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL)
+    # Safety scrub: LLMs sometimes invent hotline/phone numbers. Any sequence
+    # of 8+ digits (allowing space/dot/dash separators) is removed; short
+    # numbers like section numbers (375) and years (2013) are preserved.
+    text = re.sub(r"(?<![\d])(\d[\s.-]?){7,}\d(?![\d])", "[number removed]", text)
     return unicodedata.normalize("NFC", text).strip()
 
 

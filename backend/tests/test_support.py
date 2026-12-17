@@ -1,9 +1,16 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
 from app.support import detect_indicators
 
 client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def _no_live_llm(monkeypatch):
+    # Deterministic template path in tests, even if backend/.env has a real key.
+    monkeypatch.setenv("LLM_API_KEY", "")
 
 DEMO_EN = (
     "My husband keeps asking for my Facebook password. He checks everyone "
@@ -53,10 +60,11 @@ def test_legal_search_returns_labelled_samples():
     assert response.status_code == 200
     hits = response.json()
     assert hits
-    # DB-backed search: every hit carries its source + demo/verified flags;
-    # the sample documents must be present and labelled demo.
+    # Unified DB+KB search: every hit carries kind/source; demo sample
+    # documents were deleted (2026-12-17), so no hit may be flagged demo.
     assert all("source_name" in hit and "demo" in hit for hit in hits)
-    assert any(hit["demo"] for hit in hits)
+    assert all(hit["kind"] in ("document", "knowledge") for hit in hits)
+    assert not any(hit["demo"] for hit in hits)
 
 
 def test_unified_rights_search_includes_burmese_kb():
@@ -85,6 +93,7 @@ def test_help_data_is_marked_demo():
     response = client.get("/api/help")
     assert response.status_code == 200
     body = response.json()
-    assert body["demo"] is True
-    assert body["organisations"]
-    assert all(org["verified"] is False for org in body["organisations"])
+    # Demo organisations were deleted (2026-12-17): honest empty state,
+    # verified contacts are added only after checking current sources.
+    assert body["demo"] is False
+    assert body["organisations"] == []

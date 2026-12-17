@@ -100,6 +100,9 @@ export function HelpPage() {
           </li>
         ))}
       </ul>
+      {data && orgs.length === 0 && !error && (
+        <p className="mt-4 rounded-2xl bg-white p-5 text-lg shadow">{t('help.empty')}</p>
+      )}
     </div>
   )
 }

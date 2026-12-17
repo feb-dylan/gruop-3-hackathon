@@ -77,7 +77,7 @@ def test_safety_check_gate():
 
 def test_scenario_cards_cover_all_categories():
     cards = client.get("/api/support/scenario-cards", params={"language": "my"}).json()["cards"]
-    assert len(cards) == 12
+    assert len(cards) == 17  # 3 per abuse (physical/emotional/sexual/economic/digital) + 2 coercive
     assert {c["category"] for c in cards} == {
         "physical", "emotional", "sexual", "economic", "digital", "coercive_control"
     }

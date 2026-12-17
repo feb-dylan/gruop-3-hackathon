@@ -83,3 +83,12 @@ def test_chat_uses_llm_reply_when_ok(monkeypatch):
     response = client.post("/api/support/chat", json={"text": "Hello", "language": "en"})
     assert response.status_code == 200
     assert response.json()["reply"] == "Custom LLM answer."
+
+
+def test_clean_scrubs_invented_phone_numbers():
+    cleaned = llm._clean("Call 800-799-7233 or 0991234567 now. See Section 375 (2013 law).")
+    assert "800" not in cleaned
+    assert "0991234567" not in cleaned
+    assert "[number removed]" in cleaned
+    assert "375" in cleaned  # section numbers preserved
+    assert "2013" in cleaned

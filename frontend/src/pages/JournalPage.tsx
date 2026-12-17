@@ -112,20 +112,6 @@ export function JournalPage() {
     await refreshAttachments()
   }
 
-  function loadSample() {
-    setEntries((prev) => [
-      {
-        id: `${Date.now()}`,
-        date: today(),
-        title: t('journal.sampleTitle'),
-        category: 'digital',
-        description: t('journal.sampleText'),
-        demo: true,
-      },
-      ...prev,
-    ])
-  }
-
   function exportAll() {
     const lines = entries.map((e) => {
       const names = attachments.filter((a) => a.entryId === e.id).map((a) => a.name)
@@ -208,13 +194,6 @@ export function JournalPage() {
       )}
 
       <div className="mt-4 flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={loadSample}
-          className="touch-target rounded-xl bg-amber-300 px-4 py-2 font-bold text-amber-950 hover:bg-amber-400"
-        >
-          {t('journal.loadSample')}
-        </button>
         <button
           type="button"
           onClick={exportAll}

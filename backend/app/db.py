@@ -121,6 +121,10 @@ def init_db() -> None:
             if "role" not in columns:
                 conn.execute("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'user'")
                 conn.commit()
+            # Demo seed documents were removed from the codebase (2026-12-17):
+            # purge any already seeded in existing local databases.
+            conn.execute("DELETE FROM legal_documents WHERE demo = 1")
+            conn.commit()
             count = conn.execute("SELECT COUNT(*) FROM legal_documents").fetchone()[0]
             if count == 0:
                 from app.seed_data import LEGAL_DOCUMENTS, SCENARIOS

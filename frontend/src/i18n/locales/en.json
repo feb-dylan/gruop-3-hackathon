@@ -2,7 +2,7 @@
   "app": {
     "name": "HerShield",
     "tagline": "Your Safety. Your Rights. Your Voice.",
-    "demoBanner": "Prototype with demo data — for team testing only, not for real use yet."
+    "demoBanner": "Prototype for team testing — verify legal summaries at their sources before relying on them."
   },
   "nav": {
     "home": "Home",
@@ -21,7 +21,7 @@
   },
   "footer": {
     "privacy": "Your journal, contacts and safety plan stay only on this device. Nothing personal is sent to the server.",
-    "demo": "HerShield prototype — demo data only. Not legal advice."
+    "demo": "HerShield prototype — general information only, not legal advice."
   },
   "landing": {
     "title": "You are not alone",
@@ -255,7 +255,8 @@
     "demoBadge": "DEMO — unverified",
     "loading": "Loading…",
     "error": "Could not load organisations. Please try again.",
-    "disclaimer": "Demo contacts are placeholders with fake numbers. Do not rely on them — verified organisations will be listed here before real use.",
+    "disclaimer": "Only verified organisations will be listed here. If you need help now, use AI Support or send a case to the support/police dashboard.",
+    "empty": "No verified organisations listed yet. We are checking names and phone numbers against current sources before publishing them.",
     "region": "Region"
   },
   "quickExit": {

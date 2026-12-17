@@ -74,6 +74,15 @@ zawgyi probability 0.000) plus one fetched international law book:
 KB totals after Batch 4: **297 chunks (219 en + 78 my)** across 17 files.
 Burmese chat/Rights answers now ground in these team books first-class.
 
+Demo data removed (2026-12-17, user direction): fictional organisations
+deleted (Find Help now honestly empty until verified), sample legal
+documents deleted from seed + purged from existing DBs at startup, journal
+sample-entry button removed, local test cases wiped. Scenario cards were
+expanded to 17 (3 distinct patterns × the 5 abuses + 2 coercive-control)
+so tapped choices cover every abuse type without long questionnaires.
+LLM replies also pass a phone-number scrubber (invented hotline numbers
+observed once from the model are removed; section numbers preserved).
+
 ## Pivot notes (2026-12-17, user direction)
 
 - **Spoken-guidance (Tab-focus) layer and blind arrival gate removed** —
