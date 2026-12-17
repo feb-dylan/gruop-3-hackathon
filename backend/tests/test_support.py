@@ -127,11 +127,14 @@ def test_unified_rights_search_category_filter_includes_kb():
     assert any(h["kind"] == "knowledge" for h in hits)
 
 
-def test_help_data_is_marked_demo():
+def test_help_data_lists_verified_contacts():
     response = client.get("/api/help")
     assert response.status_code == 200
     body = response.json()
-    # Demo organisations were deleted (2026-12-17): honest empty state,
-    # verified contacts are added only after checking current sources.
     assert body["demo"] is False
-    assert body["organisations"] == []
+    orgs = body["organisations"]
+    assert orgs
+    # Every listed contact states its verification basis and services.
+    assert all(o["last_verified"] and o["services"] and o["phone"] for o in orgs)
+    assert any(o["phone"] == "1566" for o in orgs)  # Myanmar GBV helpline
+    assert any(o["region"].startswith("United") for o in orgs)  # international ones too

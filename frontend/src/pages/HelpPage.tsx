@@ -85,9 +85,15 @@ export function HelpPage() {
           <li key={org.id} className="rounded-2xl bg-white p-5 shadow">
             <p className="flex flex-wrap items-center gap-2">
               <strong className="text-lg">{isMy ? org.name_my : org.name}</strong>
-              <span className="rounded-full bg-amber-300 px-2 py-0.5 text-sm font-extrabold text-amber-950">
-                {t('help.demoBadge')}
-              </span>
+              {org.verified ? (
+                <span className="rounded-full bg-teal-100 px-2 py-0.5 text-sm font-extrabold text-teal-900">
+                  {t('help.verifiedBadge')}
+                </span>
+              ) : (
+                <span className="rounded-full bg-amber-300 px-2 py-0.5 text-sm font-extrabold text-amber-950">
+                  {t('help.demoBadge')}
+                </span>
+              )}
             </p>
             <p className="mt-1 font-bold text-teal-900">{categoryLabel(org.category)}</p>
             <p className="mt-1 text-base">

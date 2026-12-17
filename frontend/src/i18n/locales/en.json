@@ -264,16 +264,17 @@
     "medical": "Medical",
     "legalAid": "Legal aid",
     "phone": "Phone",
-    "demoBadge": "DEMO — unverified",
+    "demoBadge": "Unverified",
     "loading": "Loading…",
     "error": "Could not load organisations. Please try again.",
-    "disclaimer": "Only verified organisations will be listed here. If you need help now, use AI Support or send a case to the support/police dashboard.",
+    "disclaimer": "Contacts are listed with how they were verified (see Last verified). Hotlines change: if a number does not work, use AI Support or send a case to the support desk.",
     "empty": "No verified organisations listed yet. We are checking names and phone numbers against current sources before publishing them.",
     "region": "Region",
     "languages": "Languages",
     "availability": "Availability",
     "confidentiality": "Confidentiality",
-    "lastVerified": "Last verified"
+    "lastVerified": "Last verified",
+    "verifiedBadge": "Verified contact"
   },
   "quickExit": {
     "title": "Quick Exit",
