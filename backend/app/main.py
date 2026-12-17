@@ -24,7 +24,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from app import db
-from app.quiz import assess, quiz_for
+from app.quiz import assess, quiz_for, safety_check
 from app.support import SUGGESTIONS, build_reply, detect_immediate_danger, detect_indicators
 
 FRONTEND_DIST = Path(__file__).resolve().parent.parent.parent / "frontend" / "dist"
@@ -112,6 +112,15 @@ class AssessRequest(BaseModel):
 @app.post("/api/support/assess")
 def support_assess(body: AssessRequest) -> dict:
     return assess(body.category, body.answers)
+
+
+class SafetyCheckRequest(BaseModel):
+    answers: list[str] = Field(default_factory=list)
+
+
+@app.post("/api/support/safety-check")
+def support_safety_check(body: SafetyCheckRequest) -> dict:
+    return safety_check(body.answers)
 
 
 # --- Legal knowledge (DB-backed, sourced) ------------------------------------

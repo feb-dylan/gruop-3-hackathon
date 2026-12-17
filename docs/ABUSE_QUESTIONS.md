@@ -130,9 +130,12 @@ These are choices, not abuse-screening items. Ask only if she seems safe to cont
 - “Not sure” / “Prefer not to say” → never count as No. Offer chat or a trusted-service route.
 - A1–A8 safety-now answers override category scoring: if unsafe now, stop questions and prioritise safety/exit/help.
 
-## Implementation note
+## Implementation status
 
-Current app quiz has 3 questions per category (`backend/app/quiz.py`). This bank
-expands it to 6 per category plus 8 safety-now and 7 next-step questions. If
-adopted, replace/augment `quiz.py` data and add the A-section gate before the
-category quiz. Burmese wording still needs native-speaker review before use.
+Integrated 2026-12-17: `backend/app/quiz.py` carries this bank (6 per
+category + 8 safety-now) behind `GET /api/support/quiz`,
+`POST /api/support/assess`, and `POST /api/support/safety-check`. The AI
+Support page flow is: safety gate → categories → category questions →
+next steps → free chat, with “Ask anything now” available at the safety and
+category stages. Every question offers Yes/No/Not sure/Prefer not to say.
+Burmese wording still needs native-speaker review before real use.

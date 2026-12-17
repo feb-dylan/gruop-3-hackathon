@@ -1,75 +1,136 @@
-"""Category quiz for the guided AI Support flow.
+"""Guided AI Support screening: safety-now gate + category question bank.
 
-Flow: pick a category -> answer short questions -> indicators + next steps ->
-free chat. Questions are screening prompts ('can be signs of'), never a
-diagnosis and never a danger score. Burmese needs native-speaker review.
+Source of truth for wording: docs/ABUSE_QUESTIONS.md (51 questions).
+Flow: safety-now questions (A1-A8) -> category sets (6 per category) ->
+next steps -> free chat. Answers/options: yes / no / unsure / skip
+("Prefer not to say"). Screening only: never a diagnosis, never a danger
+score. Burmese wording is a draft — needs native-speaker review.
 """
 
 CATEGORIES = ("physical", "emotional", "sexual", "economic", "digital", "coercive_control")
 
+SAFETY_QUESTIONS: dict[str, list[str]] = {
+    "en": [
+        "Are you safe to answer these questions right now?",
+        "Is the person who may be hurting or controlling you nearby right now?",
+        "Has anyone threatened to kill you or your children, or used a weapon recently?",
+        "Are children or other vulnerable people at home unsafe right now?",
+        "Do you need urgent medical help right now?",
+        "Can you use this phone or device safely right now?",
+        "Is there a trusted person you could contact safely?",
+        "If you needed to leave quickly, could you access money, transport, ID/documents, phone, and medicine?",
+    ],
+    "my": [
+        "ယခုလက်ရှိ ဤမေးခွန်းများကို ဖြေဆိုရန် သင်ဘေးကင်းပါသလား?",
+        "သင့်ကို ထိခိုက်စေနိုင်သူ သို့မဟုတ် ထိန်းချုပ်နိုင်သူသည် ယခုအနားတွင် ရှိပါသလား?",
+        "မကြာသေးမီက မည်သူကဖြစ်စေ သင့်ကို သို့မဟုတ် သင့်ကလေးများကို သေစေရန် ခြိမ်းခြောက်ခြင်း သို့မဟုတ် လက်နက်အသုံးပြုခြင်း ရှိခဲ့ပါသလား?",
+        "အိမ်တွင် ကလေးများ သို့မဟုတ် အားနည်းသူများ ယခုအန္တရာယ်ရှိနေပါသလား?",
+        "ယခုချက်ချင်း အရေးပေါ် ဆေးကုသမှု လိုအပ်ပါသလား?",
+        "ဤဖုန်း သို့မဟုတ် စက်ကို ယခုလက်ရှိ လုံခြုံစွာ အသုံးပြုနိုင်ပါသလား?",
+        "လုံခြုံစွာ ဆက်သွယ်နိုင်သော ယုံကြည်ရသူ ရှိပါသလား?",
+        "လျင်မြန်စွာ ထွက်ခွာရန် လိုအပ်ပါက ငွေ၊ သယ်ယူပို့ဆောင်ရေး၊ မှတ်ပုံတင်/စာရွက်စာတမ်းများ၊ ဖုန်းနှင့် ဆေးဝါးများကို ရနိုင်ပါသလား?",
+    ],
+}
+
 QUIZ: dict[str, dict[str, list[str]]] = {
     "en": {
         "physical": [
-            "Has anyone hit, pushed, slapped, kicked or physically hurt you?",
-            "Has anyone restrained you, locked you in, or stopped you leaving?",
-            "Do you feel afraid of being physically hurt at home?",
+            "Has anyone hit, slapped, kicked, pushed, choked, burned, or otherwise physically hurt you?",
+            "Has anyone used an object or weapon to hurt or threaten you?",
+            "Has anyone locked you in or out, restrained you, or stopped you from leaving?",
+            "Has the physical harm happened more often, become worse, or followed threats to kill you?",
+            "Has anyone hurt you during pregnancy, or stopped you getting medical care when you needed it?",
+            "Are you afraid of being physically hurt again?",
         ],
         "emotional": [
-            "Does anyone shout at, insult, blame or threaten you regularly?",
-            "Does anyone make you feel worthless, stupid or afraid to speak?",
-            "Does anyone monitor your mood so you feel you must be careful all the time?",
+            "Does anyone regularly insult, swear at, humiliate, blame, or ridicule you?",
+            "Does anyone threaten you, your children, family, property, or pets?",
+            "Does anyone destroy things, hurt pets, drive dangerously, or act violent to frighten you?",
+            "Do you feel afraid to speak, disagree, or make ordinary choices because of how someone reacts?",
+            "Does anyone repeatedly tell you that you are worthless, “crazy”, or that no one will believe or help you?",
+            "Has this affected your sleep, concentration, appetite, work, studies, or health?",
         ],
         "sexual": [
-            "Has anyone forced or pressured you into sexual activity?",
-            "Does anyone ignore it when you say no to sex?",
-            "Do you feel unable to refuse sexual activity safely?",
+            "Has anyone pressured or forced sexual contact after you said no, or when you did not want it?",
+            "Has anyone continued sexual activity while ignoring your refusal, or when you were asleep, intoxicated, ill, or unable to consent?",
+            "Has anyone hurt you during sex, or demanded sexual acts that frighten or hurt you?",
+            "Has anyone refused contraception/protection, removed it without consent, or interfered with pregnancy choices?",
+            "Have you been forced to watch sexual acts/images, perform sexual acts for others, or be recorded?",
+            "Do you fear refusing sex because of violence, punishment, or other consequences?",
         ],
         "economic": [
-            "Does anyone control all the money so you cannot access it?",
-            "Has anyone forbidden you to work or taken your earnings?",
-            "Do you have to ask permission to buy essentials for yourself?",
+            "Does anyone control all the money or income so you cannot access money for essentials?",
+            "Has anyone taken your earnings or property, stolen money, or put you/others into debt in your name?",
+            "Has anyone stopped you working or studying, or sabotaged your job, transport, phone, or childcare so you could not earn?",
+            "Must you ask permission to buy food, medicine, transport, phone credit, or other essentials?",
+            "Has anyone denied money for children, health, or household needs while controlling the household money?",
+            "Would it be hard for you to leave because you have no independent money, documents, housing, or transport?",
         ],
         "digital": [
-            "Does anyone demand your passwords or check your phone/messages?",
-            "Must you share your live location or prove where you are?",
-            "Has anyone threatened to post private photos/messages about you?",
+            "Does anyone demand your passwords/PINs, or access your phone, email, or social media accounts?",
+            "Does anyone check your messages, call logs, photos, or online activity without your consent?",
+            "Must you share your live location, or prove where you are, because someone monitors where you go?",
+            "Has anyone installed monitoring/spyware, tracked your device, or changed account/recovery settings without your knowledge?",
+            "Has anyone threatened to post, or actually posted, your private photos/messages/videos without consent?",
+            "Has anyone impersonated you online, hacked your accounts, or controlled your phone/SIM/internet access?",
         ],
         "coercive_control": [
-            "Does anyone decide who you can see or talk to?",
-            "Are you forbidden from seeing family or friends?",
-            "Must you ask permission to leave the house or spend money?",
+            "Does anyone decide who you can see or talk to, where you can go, or what you can wear or do?",
+            "Have you been isolated from family, friends, services, or community support?",
+            "Must you ask permission for ordinary daily activities, such as leaving home, spending money, or contacting people?",
+            "Does someone punish, anger, threaten, or withdraw essentials when you do not follow rules they set?",
+            "Has anyone threatened self-harm/suicide, harm to children, loss of housing/job, or other serious consequences to keep you compliant?",
+            "Do you feel you cannot safely leave, contact help, or make independent decisions?",
         ],
     },
     "my": {
         "physical": [
-            "မည်သူကဖြစ်စေ သင့်ကို ရိုက်ခြင်း၊ တွန်းခြင်း၊ ဆွဲခြင်း သို့မဟုတ် ရုပ်ပိုင်းဆိုင်ရာ ထိခိုက်စေဖူးပါသလား?",
-            "မည်သူကဖြစ်စေ သင့်ကို ထိန်းထားခြင်း၊ သော့ခတ်ထားခြင်း သို့မဟုတ် ထွက်ခွာခွင့် မပေးခြင်း ရှိဖူးပါသလား?",
-            "အိမ်တွင် ရုပ်ပိုင်းဆိုင်ရာ ထိခိုက်ခံရမည်ကို ကြောက်ရွံ့နေရပါသလား?",
+            "မည်သူကဖြစ်စေ သင့်ကို ရိုက်ခြင်း၊ ပါးရိုက်ခြင်း၊ ကန်ခြင်း၊ တွန်းခြင်း၊ လည်ပင်းညှစ်ခြင်း၊ မီးလောင်စေခြင်း သို့မဟုတ် အခြားနည်းဖြင့် ရုပ်ပိုင်းဆိုင်ရာ ထိခိုက်စေဖူးပါသလား?",
+            "မည်သူကဖြစ်စေ ပစ္စည်းတစ်ခုခု သို့မဟုတ် လက်နက်ဖြင့် သင့်ကို ထိခိုက်စေရန် သို့မဟုတ် ခြိမ်းခြောက်ဖူးပါသလား?",
+            "မည်သူကဖြစ်စေ သင့်ကို သော့ခတ်ထားခြင်း၊ ချုပ်နှောင်ထားခြင်း သို့မဟုတ် ထွက်ခွာခွင့် တားမြစ်ဖူးပါသလား?",
+            "ရုပ်ပိုင်းဆိုင်ရာ ထိခိုက်မှုများမှာ ပိုမိုမကြာခဏ ဖြစ်လာခြင်း၊ ပိုမိုဆိုးရွားလာခြင်း သို့မဟုတ် သေစေရန် ခြိမ်းခြောက်မှုများ နောက်တွင် ဖြစ်လာခြင်းများ ရှိခဲ့ပါသလား?",
+            "ကိုယ်ဝန်ဆောင်စဉ်အတွင်း ထိခိုက်စေခြင်း သို့မဟုတ် လိုအပ်ပါက ဆေးကုသမှု ရယူခွင့် တားမြစ်ခံခဲ့ရဖူးပါသလား?",
+            "ထပ်မံ ရုပ်ပိုင်းဆိုင်ရာ ထိခိုက်ခံရမည်ကို ကြောက်ရွံ့နေရပါသလား?",
         ],
         "emotional": [
-            "မည်သူကဖြစ်စေ သင့်ကို မကြာခဏ အော်ဟစ်ခြင်း၊ ဆဲဆိုခြင်း၊ အပြစ်တင်ခြင်း သို့မဟုတ် ခြိမ်းခြောက်ခြင်း ရှိပါသလား?",
-            "သင့်ကို အသုံးမကျသူ၊ မိုက်မဲသူ ဖြစ်အောင် လုပ်ခြင်း သို့မဟုတ် စကားပြောရန် ကြောက်ရွံ့စေခြင်း ရှိပါသလား?",
-            "အမြဲ သတိထားနေရအောင် စိတ်ခံစားမှုကို စောင့်ကြည့်ထိန်းချုပ်ခံနေရပါသလား?",
+            "မည်သူကဖြစ်စေ သင့်ကို ပုံမှန်အားဖြင့် ဆဲဆိုခြင်း၊ အရှက်ခွဲခြင်း၊ အပြစ်တင်ခြင်း သို့မဟုတ် လှောင်ပြောင်ခြင်း ရှိပါသလား?",
+            "မည်သူကဖြစ်စေ သင့်ကို၊ သင့်ကလေးများ၊ မိသားစု၊ ပိုင်ဆိုင်မှုများ သို့မဟုတ် အိမ်မွေးတိရစ္ဆာန်များကို ခြိမ်းခြောက်ဖူးပါသလား?",
+            "မည်သူကဖြစ်စေ ပစ္စည်းများကို ဖျက်ဆီးခြင်း၊ တိရစ္ဆာန်များကို ထိခိုက်စေခြင်း၊ အန္တရာယ်ရှိစွာ မောင်းနှင်ခြင်း သို့မဟုတ် ကြောက်ရွံ့စေရန် အကြမ်းဖက်စွာ ပြုမူဖူးပါသလား?",
+            "တစ်စုံတစ်ဦး၏ တုံ့ပြန်မှုကို ကြောက်ရွံ့သဖြင့် စကားပြောရန်၊ သဘောမတူညီရန် သို့မဟုတ် သာမန်ရွေးချယ်မှုများ ပြုလုပ်ရန် ကြောက်ရွံ့နေရပါသလား?",
+            "သင်သည် အသုံးမကျသူ၊ “ရူးသွပ်သူ” ဖြစ်ကြောင်း သို့မဟုတ် မည်သူကမျှ သင့်ကို မယုံကြည်ဘဲ မကူညီဟု မကြာခဏ ပြောဆိုဖူးပါသလား?",
+            "ဤအခြေအနေက သင့်အိပ်စက်မှု၊ အာရုံစိုက်မှု၊ အစားအသောက်ပျက်မှု၊ အလုပ်လုပ်နိုင်စွမ်း၊ ပညာသင်ကြားမှု သို့မဟုတ် ကျန်းမာရေးကို ထိခိုက်စေခဲ့ပါသလား?",
         ],
         "sexual": [
-            "မည်သူကဖြစ်စေ လိင်ပိုင်းဆိုင်ရာ ကိစ္စကို အတင်းအကျပ် ပြုစေဖူးပါသလား?",
-            "လိင်ကိစ္စကို ငြင်းဆိုသောအခါ လျစ်လျူရှုသူ ရှိပါသလား?",
-            "လိင်ပိုင်းဆိုင်ရာ ကိစ္စကို လုံခြုံစွာ ငြင်းဆိုနိုင်ခြင်း မရှိဟု ခံစားရပါသလား?",
+            "သင်ငြင်းဆိုပြီးနောက် သို့မဟုတ် မလိုချင်ဘဲ လိင်ပိုင်းဆိုင်ရာ ဆက်သွယ်မှုကို မည်သူကဖြစ်စေ ဖိအားပေး၍ သို့မဟုတ် အတင်းအကျပ် ပြုစေဖူးပါသလား?",
+            "သင့်ငြင်းဆိုချက်ကို လျစ်လျူရှုခြင်း သို့မဟုတ် သင်အိပ်နေစဉ်၊ မူးယစ်နေစဉ်၊ ဖျားနာနေစဉ် သို့မဟုတ် သဘောတူခွင့် မပေးနိုင်သည့်အချိန်တွင် လိင်ပိုင်းဆိုင်ရာ ဆက်သွယ်မှု ဆက်လက်ပြုလုပ်ဖူးသူ ရှိပါသလား?",
+            "လိင်ဆက်ဆံစဉ် ထိခိုက်စေဖူးခြင်း သို့မဟုတ် ကြောက်ရွံ့စေနိုင်/နာကျင်စေနိုင်သော လိင်ပိုင်းဆိုင်ရာ လုပ်ရပ်များကို တောင်းဆိုဖူးသူ ရှိပါသလား?",
+            "ကိုယ်ဝန်တားဆီးကိရိယာ/အကာအကွယ်ကို ငြင်းဆိုခြင်း၊ ခွင့်ပြုချက်မရှိဘဲ ဖယ်ရှားခြင်း သို့မဟုတ် ကိုယ်ဝန်နှင့်ပတ်သက်သော ရွေးချယ်ခွင့်ကို ဝင်ရောက်စွက်ဖက်ဖူးသူ ရှိပါသလား?",
+            "လိင်ပိုင်းဆိုင်ရာ လုပ်ရပ်များ/ပုံများကို ကြည့်ရန်၊ အခြားသူများရှေ့တွင် လိင်ပိုင်းဆိုင်ရာ လုပ်ဆောင်ရန် သို့မဟုတ် မှတ်တမ်းတင်ခံရန် အတင်းအကျပ် ပြုလုပ်ခံခဲ့ရဖူးပါသလား?",
+            "အကြမ်းဖက်မှု၊ ပြစ်ဒဏ် သို့မဟုတ် အခြားဆိုးကျိုးများကို ကြောက်ရွံ့သဖြင့် လိင်ဆက်ဆံမှုကို ငြင်းဆိုရန် ကြောက်ရွံ့နေရပါသလား?",
         ],
         "economic": [
-            "မည်သူကဖြစ်စေ ငွေအားလုံးကို ထိန်းချုပ်ထားပြီး သင် မသုံးနိုင်အောင် လုပ်ထားပါသလား?",
-            "အလုပ်လုပ်ရန် တားမြစ်ခံရခြင်း သို့မဟုတ် ဝင်ငွေကို သိမ်းဆည်းခံရဖူးပါသလား?",
-            "ကိုယ်ရေးကိုယ်တာအတွက် မရှိမဖြစ်ပစ္စည်းများ ဝယ်ရန် ခွင့်ပြုချက်တောင်းရပါသလား?",
+            "မည်သူကဖြစ်စေ ငွေ သို့မဟုတ် ဝင်ငွေအားလုံးကို ထိန်းချုပ်ထားပြီး မရှိမဖြစ်လိုအပ်ချက်များအတွက် သင် ငွေမသုံးနိုင်အောင် လုပ်ထားပါသလား?",
+            "သင့်ဝင်ငွေ သို့မဟုတ် ပိုင်ဆိုင်မှုကို သိမ်းဆည်းခြင်း၊ ငွေခိုးယူခြင်း သို့မဟုတ် သင့်အမည်ဖြင့် သင့်ကို/အခြားသူများကို ကြွေးမြီတင်စေဖူးသူ ရှိပါသလား?",
+            "အလုပ်လုပ်ရန် သို့မဟုတ် ပညာသင်ကြားရန် တားမြစ်ဖူးခြင်း သို့မဟုတ် ဝင်ငွေမရရှိစေရန် အလုပ်အကိုင်၊ သယ်ယူပို့ဆောင်ရေး၊ ဖုန်း သို့မဟုတ် ကလေးထိန်းစောင့်ရှောက်မှုကို ဖျက်ဆီးဖူးသူ ရှိပါသလား?",
+            "အစားအစာ၊ ဆေးဝါး၊ သယ်ယူပို့ဆောင်ရေး၊ ဖုန်းငွေဖြည့်ခြင်း သို့မဟုတ် အခြားမရှိမဖြစ်ပစ္စည်းများ ဝယ်ရန် ခွင့်ပြုချက်တောင်းရပါသလား?",
+            "အိမ်ငွေကို ထိန်းချုပ်ထားပြီး ကလေးများ၊ ကျန်းမာရေး သို့မဟုတ် အိမ်လိုအပ်ချက်များအတွက် ငွေပေးရန် ငြင်းဆိုဖူးသူ ရှိပါသလား?",
+            "ကိုယ်ပိုင်ငွေ၊ စာရွက်စာတမ်းများ၊ နေအိမ် သို့မဟုတ် သယ်ယူပို့ဆောင်ရေး မရှိသဖြင့် ထွက်ခွာရန် ခက်ခဲမည်ဟု ခံစားရပါသလား?",
         ],
         "digital": [
-            "မည်သူကဖြစ်စေ သင့်စကားဝှက်များကို တောင်းဆိုခြင်း သို့မဟုတ် ဖုန်း/မက်ဆေ့ချ်များကို စစ်ဆေးပါသလား?",
-            "တည်နေရာကို တိုက်ရုတ် မျှဝေရန် သို့မဟုတ် နေရာကို သက်သေပြရန် လိုအပ်ပါသလား?",
-            "ကိုယ်ရေးပုံများ/မက်ဆေ့ချ်များကို တင်မည် ခြိမ်းခြောက်ခံရဖူးပါသလား?",
+            "မည်သူကဖြစ်စေ သင့်စကားဝှက်များ/PIN များကို တောင်းဆိုခြင်း သို့မဟုတ် သင့်ဖုန်း၊ အီးမေးလ် သို့မဟုတ် လူမှုကွန်ရက်အကောင့်များကို ဝင်ရောက်ကြည့်ရှုပါသလား?",
+            "သင့်မက်ဆေ့ချ်များ၊ ဖုန်းခေါ်ဆိုမှတ်တမ်းများ၊ ဓာတ်ပုံများ သို့မဟုတ် အွန်လိုင်းလုပ်ဆောင်ချက်များကို ခွင့်ပြုချက်မရှိဘဲ စစ်ဆေးဖူးသူ ရှိပါသလား?",
+            "တစ်စုံတစ်ဦးက သင်သွားသည့်နေရာကို စောင့်ကြည့်နေသဖြင့် တည်နေရာကို တိုက်ရုတ် မျှဝေရန် သို့မဟုတ် နေရာကို သက်သေပြရန် လိုအပ်ပါသလား?",
+            "စောင့်ကြည့်ဆော့ဖ်ဝဲ တပ်ဆင်ခြင်း၊ သင့်စက်ကို ခြေရာခံခြင်း သို့မဟုတ် သင်မသိဘဲ အကောင့်/ပြန်လည်ရယူရေး ဆက်တင်များကို ပြောင်းလဲဖူးသူ ရှိပါသလား?",
+            "သင့်ကိုယ်ရေးပုံများ/မက်ဆေ့ချ်များ/ဗီဒီယိုများကို တင်မည်ဟု ခြိမ်းခြောက်ဖူးခြင်း သို့မဟုတ် ခွင့်ပြုချက်မရှိဘဲ အမှန်တကယ် တင်ဖူးသူ ရှိပါသလား?",
+            "သင့်အမည်ဖြင့် အွန်လိုင်းတွင် အယောင်ဆောင်ခြင်း၊ အကောင့်များကို ဟက်က့်ခြင်း သို့မဟုတ် သင့်ဖုန်း/SIM/အင်တာနက်အသုံးပြုခွင့်ကို ထိန်းချုပ်ဖူးသူ ရှိပါသလား?",
         ],
         "coercive_control": [
-            "မည်သူနှင့် တွေ့ရမည်၊ စကားပြောရမည်ကို မည်သူက ဆုံးဖြတ်ပေးပါသလား?",
-            "မိသားစု သို့မဟုတ် မိတ်ဆွေများကို တွေ့ခွင့် တားမြစ်ခံရပါသလား?",
-            "အိမ်မှ ထွက်ခွာရန် သို့မဟုတ် ငွေသုံးရန် ခွင့်ပြုချက်တောင်းရပါသလား?",
+            "မည်သူနှင့် တွေ့ရမည်/စကားပြောရမည်၊ မည်သည့်နေရာသို့ သွားနိုင်မည်၊ မည်သည်ကို ဝတ်ဆင်ရမည်/ပြုလုပ်ရမည်ကို မည်သူက ဆုံးဖြတ်ပေးပါသလား?",
+            "မိသားစု၊ မိတ်ဆွေများ၊ ဝန်ဆောင်မှုများ သို့မဟုတ် ရပ်ရွာပံ့ပိုးမှုများနှင့် ခွဲခြားထားခံခဲ့ရဖူးပါသလား?",
+            "အိမ်မှထွက်ခွာခြင်း၊ ငွေသုံးခြင်း သို့မဟုတ် လူများနှင့် ဆက်သွယ်ခြင်းကဲ့သို့ သာမန်နေ့စဉ်လုပ်ဆောင်ချက်များအတွက် ခွင့်ပြုချက်တောင်းရပါသလား?",
+            "၎င်းတို့ သတ်မှတ်ထားသော စည်းကမ်းများကို မလိုက်နာပါက ပြစ်ဒဏ်ပေးခြင်း၊ ဒေါသထွက်ခြင်း၊ ခြိမ်းခြောက်ခြင်း သို့မဟုတ် မရှိမဖြစ်ပစ္စည်းများ ရုတ်သိမ်းဖူးသူ ရှိပါသလား?",
+            "သင်ကို လက်အောက်ခံဖြစ်စေရန် မိမိကိုယ်ကို ထိခိုက်ရန်/သတ်သေရန်၊ ကလေးများကို ထိခိုက်ရန်၊ နေအိမ်/အလုပ်ဆုံးရှုံးရန် သို့မဟုတ် အခြားပြင်းထန်သော ဆိုးကျိုးများကို ခြိမ်းခြောက်ဖူးသူ ရှိပါသလား?",
+            "လုံခြုံစွာ ထွက်ခွာရန်၊ အကူအညီဆက်သွယ်ရန် သို့မဟုတ် လွတ်လပ်စွာ ဆုံးဖြတ်ချက်ချရန် မဖြစ်နိုင်ဟု ခံစားရပါသလား?",
         ],
     },
 }
@@ -84,10 +145,56 @@ NEXT_STEPS["coercive_control"] = ["digital-safety", "safety-plan", "journal", "r
 
 def quiz_for(language: str) -> dict:
     lang = "my" if language == "my" else "en"
-    return {"language": lang, "categories": list(CATEGORIES), "questions": QUIZ[lang]}
+    return {
+        "language": lang,
+        "categories": list(CATEGORIES),
+        "questions": QUIZ[lang],
+        "safety_questions": SAFETY_QUESTIONS[lang],
+    }
 
 
 def assess(category: str, answers: list[str]) -> dict:
-    """answers: list of 'yes' | 'no' | 'unsure' aligned with the category quiz."""
+    """answers: list of 'yes' | 'no' | 'unsure' | 'skip' aligned with the category quiz."""
     indicators = [category] if any(a == "yes" for a in answers) else []
     return {"indicators": indicators, "next_steps": NEXT_STEPS.get(category, [])}
+
+
+def safety_check(answers: list[str]) -> dict:
+    """Gate logic for A1-A8 (order matters). Values: yes/no/unsure/skip.
+
+    Blockers stop the questionnaire flow (she may still continue or chat):
+    not safe to answer (A1 != yes), person nearby (A2 yes), death threat or
+    weapon (A3 yes), children unsafe (A4 yes), urgent medical need (A5 yes),
+    unsafe device (A6 no). A7/A8 are resource notes, not blockers.
+    """
+
+    def a(i: int) -> str:
+        return answers[i] if i < len(answers) else "skip"
+
+    blockers: list[str] = []
+    if a(0) != "yes":
+        blockers.append("not_safe_now")
+    if a(1) == "yes":
+        blockers.append("person_nearby")
+    if a(2) == "yes":
+        blockers.append("death_threat_or_weapon")
+    if a(3) == "yes":
+        blockers.append("children_unsafe")
+    if a(4) == "yes":
+        blockers.append("urgent_medical")
+    if a(5) == "no":
+        blockers.append("unsafe_device")
+
+    notes: list[str] = []
+    if a(6) == "no":
+        notes.append("no_trusted_person")
+    if a(7) == "no":
+        notes.append("no_essentials_access")
+
+    urgent_codes = {"person_nearby", "death_threat_or_weapon", "children_unsafe", "urgent_medical"}
+    return {
+        "safe_to_continue": not blockers,
+        "urgent": any(m in urgent_codes for m in blockers),
+        "messages": blockers,
+        "notes": notes,
+    }

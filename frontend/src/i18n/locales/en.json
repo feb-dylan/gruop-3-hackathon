@@ -270,7 +270,22 @@
     "nextSteps": "Suggested next steps:",
     "continueChat": "Continue to chat — ask anything",
     "restart": "Start again",
-    "answerRequired": "Please answer each question (choose 'Not sure' if unsure)."
+    "answerRequired": "Please answer each question (choose 'Not sure' if unsure).",
+    "preferNotToSay": "Prefer not to say",
+    "safetyTitle": "First — are you safe right now?",
+    "safetyDesc": "Answer honestly. You can skip any question. If you are not safe to answer, we will stop and show safety options instead of continuing.",
+    "safetyCheckBtn": "Check my safety answers",
+    "safetyContinueAnyway": "Continue to questions anyway",
+    "safetyMsg": {
+      "not_safe_now": "You said you are not safe to answer right now. You can stop here — use Quick Exit if you need to leave, or open Find Help / Safety Plan when it is safer.",
+      "person_nearby": "The person may be nearby. Consider stopping and using Quick Exit if you need to leave this page quickly.",
+      "death_threat_or_weapon": "A death threat or weapon was mentioned. If you can do so safely, contacting emergency services or a trusted person nearby may help.",
+      "children_unsafe": "Children or vulnerable people may be unsafe right now. Safety planning and support services can help you think through next steps.",
+      "urgent_medical": "Urgent medical help may be needed. Medical services in Find Help can explain options.",
+      "unsafe_device": "This device may not be safe to use. A safer device (for example a trusted person's phone or a library computer) may be better for sensitive searches.",
+      "no_trusted_person": "Note: you do not currently have a trusted person to contact. The Safety Plan can help you think of safer contacts.",
+      "no_essentials_access": "Note: money, transport, documents, phone, or medicine may be hard to access quickly. The Safety Plan checklist covers preparing these."
+    }
   },
   "rights2": {
     "searchHomePlaceholder": "Search laws — e.g. digital abuse",

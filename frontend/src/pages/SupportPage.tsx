@@ -8,10 +8,12 @@ import {
   answerLanguage,
   assessQuiz,
   fetchQuiz,
+  safetyCheck,
   sendSupportChat,
   type AssessResult,
   type ChatResult,
   type QuizData,
+  type SafetyResult,
 } from '../lib/api'
 import { splitForSpeech, synthesizeSpeech, transcribeAudio } from '../lib/speech'
 import { useApp } from '../state'
@@ -41,8 +43,8 @@ const NEXT_STEP_ROUTES: Record<string, { to: string; labelKey: string }> = {
 
 const CHAT_SUGGESTION_LINKS = ['/safety-plan', '/digital-safety', '/journal', '/help'] as const
 
-type Stage = 'categories' | 'quiz' | 'result' | 'chat'
-type AnswerValue = 'yes' | 'no' | 'unsure'
+type Stage = 'safety' | 'categories' | 'quiz' | 'result' | 'chat'
+type AnswerValue = 'yes' | 'no' | 'unsure' | 'skip'
 
 export function SupportPage() {
   const { t, i18n } = useTranslation()
@@ -155,12 +157,14 @@ export function SupportPage() {
       setVoiceStatus(t(`blind.recErrors.${code}`, { defaultValue: t('blind.recErrors.generic') })),
   })
 
-  const [stage, setStage] = useState<Stage>('categories')
+  const [stage, setStage] = useState<Stage>('safety')
   const [quiz, setQuiz] = useState<QuizData | null>(null)
   const [category, setCategory] = useState<string>('')
   const [answers, setAnswers] = useState<AnswerValue[]>([])
   const [assessError, setAssessError] = useState(false)
   const [result, setResult] = useState<AssessResult | null>(null)
+  const [safetyAnswers, setSafetyAnswers] = useState<AnswerValue[]>([])
+  const [safetyResult, setSafetyResult] = useState<SafetyResult | null>(null)
 
   const [messages, setMessages] = useState<Message[]>([])
   const [draft, setDraft] = useState('')
@@ -179,13 +183,32 @@ export function SupportPage() {
 
   const questions = category && quiz ? (quiz.questions[category] ?? []) : []
   const allAnswered = questions.length > 0 && answers.length === questions.length && answers.every(Boolean)
+  const safetyQuestions = quiz?.safety_questions ?? []
+  const allSafetyAnswered =
+    safetyQuestions.length > 0 &&
+    safetyAnswers.length === safetyQuestions.length &&
+    safetyAnswers.every(Boolean)
 
   function restart() {
-    setStage('categories')
+    setStage('safety')
     setCategory('')
     setAnswers([])
     setResult(null)
+    setSafetyAnswers([])
+    setSafetyResult(null)
     setAssessError(false)
+  }
+
+  async function submitSafety() {
+    if (!allSafetyAnswered) return
+    setAssessError(false)
+    try {
+      const checked = await safetyCheck(safetyAnswers)
+      setSafetyResult(checked)
+      if (checked.safe_to_continue) setStage('categories')
+    } catch {
+      setAssessError(true)
+    }
   }
 
   async function submitQuiz() {
@@ -278,6 +301,108 @@ export function SupportPage() {
         </section>
       )}
 
+      {stage === 'safety' && (
+        <section aria-label={t('supportFlow.safetyTitle')} className="mt-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-2xl font-bold">{t('supportFlow.safetyTitle')}</h2>
+            {askAnythingButton}
+          </div>
+          <p className="mt-2 max-w-3xl text-lg">{t('supportFlow.safetyDesc')}</p>
+          <ol className="mt-4 space-y-3">
+            {safetyQuestions.map((question, idx) => (
+              <li key={idx} className="rounded-2xl bg-white p-4 shadow">
+                <p className="text-lg font-bold">
+                  {idx + 1}. {question}
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label={question}>
+                  {(['yes', 'no', 'unsure', 'skip'] as const).map((value) => (
+                    <label
+                      key={value}
+                      className={`touch-target flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 font-bold ring-2 ${
+                        safetyAnswers[idx] === value
+                          ? 'bg-teal-800 text-white ring-teal-800'
+                          : 'bg-white text-stone-800 ring-stone-300 hover:bg-stone-100'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name={`safety-${idx}`}
+                        value={value}
+                        checked={safetyAnswers[idx] === value}
+                        onChange={() =>
+                          setSafetyAnswers((prev) => {
+                            const next = [...prev]
+                            next[idx] = value
+                            return next
+                          })
+                        }
+                        className="h-5 w-5"
+                      />
+                      {value === 'yes'
+                        ? t('digital.yes')
+                        : value === 'no'
+                          ? t('digital.no')
+                          : value === 'unsure'
+                            ? t('digital.notSure')
+                            : t('supportFlow.preferNotToSay')}
+                    </label>
+                  ))}
+                </div>
+              </li>
+            ))}
+          </ol>
+          {!allSafetyAnswered && (
+            <p className="mt-3 font-bold text-amber-900">{t('supportFlow.answerRequired')}</p>
+          )}
+          {assessError && (
+            <p className="mt-3 rounded-xl bg-red-100 p-3 font-bold text-red-900" role="alert">
+              {t('support.error')}
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={() => void submitSafety()}
+            disabled={!allSafetyAnswered}
+            className="touch-target mt-4 rounded-2xl bg-teal-800 px-6 py-3 text-lg font-extrabold text-white hover:bg-teal-900 disabled:opacity-50"
+          >
+            {t('supportFlow.safetyCheckBtn')}
+          </button>
+
+          {safetyResult && !safetyResult.safe_to_continue && (
+            <div className="mt-4 rounded-2xl bg-red-50 p-5 shadow ring-2 ring-red-300" role="alert">
+              <ul className="list-disc space-y-2 ps-6 text-lg font-bold text-red-950">
+                {[...safetyResult.messages, ...safetyResult.notes].map((code) => (
+                  <li key={code}>{t(`supportFlow.safetyMsg.${code}`, { defaultValue: code })}</li>
+                ))}
+              </ul>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => void navigate('/help')}
+                  className="touch-target rounded-xl bg-rose-700 px-5 py-3 font-extrabold text-white hover:bg-rose-800"
+                >
+                  {t('nav.help')} →
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void navigate('/safety-plan')}
+                  className="touch-target rounded-xl bg-teal-800 px-5 py-3 font-extrabold text-white hover:bg-teal-900"
+                >
+                  {t('nav.safetyPlan')} →
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStage('categories')}
+                  className="touch-target rounded-xl bg-white px-5 py-3 font-bold ring-2 ring-stone-400 hover:bg-stone-100"
+                >
+                  {t('supportFlow.safetyContinueAnyway')}
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
       {stage === 'categories' && (
         <section aria-label={t('supportFlow.chooseCategory')} className="mt-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -323,7 +448,7 @@ export function SupportPage() {
                   {idx + 1}. {question}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label={question}>
-                  {(['yes', 'no', 'unsure'] as const).map((value) => (
+                  {(['yes', 'no', 'unsure', 'skip'] as const).map((value) => (
                     <label
                       key={value}
                       className={`touch-target flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 font-bold ring-2 ${
@@ -346,7 +471,13 @@ export function SupportPage() {
                         }
                         className="h-5 w-5"
                       />
-                      {value === 'yes' ? t('digital.yes') : value === 'no' ? t('digital.no') : t('digital.notSure')}
+                      {value === 'yes'
+                        ? t('digital.yes')
+                        : value === 'no'
+                          ? t('digital.no')
+                          : value === 'unsure'
+                            ? t('digital.notSure')
+                            : t('supportFlow.preferNotToSay')}
                     </label>
                   ))}
                 </div>

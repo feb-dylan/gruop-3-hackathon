@@ -22,6 +22,14 @@ export interface QuizData {
   language: AnswerLanguage
   categories: string[]
   questions: Record<string, string[]>
+  safety_questions: string[]
+}
+
+export interface SafetyResult {
+  safe_to_continue: boolean
+  urgent: boolean
+  messages: string[]
+  notes: string[]
 }
 
 export interface AssessResult {
@@ -147,6 +155,10 @@ export function fetchQuiz(language: AnswerLanguage): Promise<QuizData> {
 
 export function assessQuiz(category: string, answers: string[]): Promise<AssessResult> {
   return sendJson<AssessResult>('POST', '/api/support/assess', { category, answers })
+}
+
+export function safetyCheck(answers: string[]): Promise<SafetyResult> {
+  return sendJson<SafetyResult>('POST', '/api/support/safety-check', { answers })
 }
 
 export function searchLegal(

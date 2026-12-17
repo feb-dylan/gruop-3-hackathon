@@ -38,18 +38,41 @@ def test_quiz_categories_questions_and_assess():
     quiz = client.get("/api/support/quiz", params={"language": "my"}).json()
     assert quiz["language"] == "my"
     assert len(quiz["categories"]) == 6
-    assert all(len(v) == 3 for v in quiz["questions"].values())
+    assert all(len(v) == 6 for v in quiz["questions"].values())
+    assert len(quiz["safety_questions"]) == 8
 
     result = client.post(
-        "/api/support/assess", json={"category": "digital", "answers": ["yes", "no", "unsure"]}
+        "/api/support/assess", json={"category": "digital", "answers": ["yes", "no", "unsure", "skip", "no", "no"]}
     ).json()
     assert result["indicators"] == ["digital"]
     assert "digital-safety" in result["next_steps"]
 
     result = client.post(
-        "/api/support/assess", json={"category": "physical", "answers": ["no", "no", "unsure"]}
+        "/api/support/assess", json={"category": "physical", "answers": ["no", "no", "unsure", "skip", "no", "no"]}
     ).json()
     assert result["indicators"] == []
+
+
+def test_safety_check_gate():
+    safe = client.post(
+        "/api/support/safety-check",
+        json={"answers": ["yes", "no", "no", "no", "no", "yes", "yes", "yes"]},
+    ).json()
+    assert safe["safe_to_continue"] is True
+    assert safe["messages"] == []
+
+    blocked = client.post(
+        "/api/support/safety-check",
+        json={"answers": ["yes", "yes", "yes", "no", "no", "yes", "no", "no"]},
+    ).json()
+    assert blocked["safe_to_continue"] is False
+    assert blocked["urgent"] is True
+    assert "person_nearby" in blocked["messages"]
+    assert "death_threat_or_weapon" in blocked["messages"]
+    assert "no_trusted_person" in blocked["notes"]
+
+    skipped = client.post("/api/support/safety-check", json={"answers": ["skip"] * 8}).json()
+    assert "not_safe_now" in skipped["messages"]
 
 
 def test_auth_register_profile_login_logout():
