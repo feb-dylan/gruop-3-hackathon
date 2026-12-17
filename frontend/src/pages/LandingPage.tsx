@@ -2,49 +2,151 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 
-const TYPE_KEYS = ['physical', 'emotional', 'sexual', 'economic', 'digital', 'control'] as const
-const TYPE_ICONS: Record<string, string> = {
-  physical: '✋',
-  emotional: '💬',
-  sexual: '⚠️',
-  economic: '💰',
-  digital: '📱',
-  control: '🔒',
-}
+import { useApp } from '../state'
 
+// landing.types key -> Support category code for the deep link (/support?category=…)
+const TYPES = [
+  { key: 'physical', code: 'physical', icon: '✋' },
+  { key: 'emotional', code: 'emotional', icon: '💬' },
+  { key: 'sexual', code: 'sexual', icon: '⚠️' },
+  { key: 'economic', code: 'economic', icon: '💰' },
+  { key: 'digital', code: 'digital', icon: '📱' },
+  { key: 'control', code: 'coercive_control', icon: '🔒' },
+] as const
+
+/**
+ * Main page for a woman who may be experiencing abuse. Order is deliberate:
+ * reassurance and safe next steps first (above the fold), education after —
+ * she should never have to read before she can act.
+ * Burmese strings need native-speaker review.
+ */
 export function LandingPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const { toggleDiscreet } = useApp()
   const [lawQuery, setLawQuery] = useState('')
 
   function onLawSearch(event: FormEvent) {
     event.preventDefault()
     void navigate(`/rights?q=${encodeURIComponent(lawQuery.trim())}`)
   }
+
   return (
     <div>
-      <section className="text-center">
+      <section className="text-center" aria-labelledby="home-title">
         <p aria-hidden="true" className="text-6xl">
           🛡️
         </p>
-        <h1 className="mt-2 text-4xl font-extrabold text-teal-950">{t('landing.title')}</h1>
-        <p className="mx-auto mt-2 text-xl font-bold text-rose-700">{t('app.tagline')}</p>
-        <p className="mx-auto mt-4 max-w-2xl text-lg">{t('landing.intro')}</p>
+        <h1 id="home-title" className="mt-2 text-4xl font-extrabold text-teal-950">
+          {t('landing.title')}
+        </h1>
+        <p className="mx-auto mt-3 max-w-2xl text-2xl font-bold text-rose-800">
+          {t('landing.heroNotYourFault')}
+        </p>
+        <p className="mx-auto mt-3 max-w-2xl text-lg">{t('landing.heroPrivate')}</p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link
             to="/support"
             className="touch-target flex items-center rounded-2xl bg-rose-700 px-8 py-4 text-xl font-extrabold text-white hover:bg-rose-800"
           >
-            {t('landing.getSupport')}
+            💬 {t('landing.talkNow')}
           </Link>
           <Link
-            to="/safety-plan"
+            to="/support"
             className="touch-target flex items-center rounded-2xl bg-teal-800 px-8 py-4 text-xl font-extrabold text-white hover:bg-teal-900"
           >
-            {t('landing.makePlan')}
+            🔎 {t('landing.checkSigns')}
           </Link>
         </div>
-        <form onSubmit={onLawSearch} className="mx-auto mt-6 flex max-w-xl gap-2" role="search">
+        <p className="mt-3 text-lg">
+          <Link to="/safety-plan" className="font-bold text-teal-900 underline">
+            {t('landing.makePlan')}
+          </Link>
+        </p>
+      </section>
+
+      <section
+        aria-labelledby="safety-now-title"
+        className="mt-8 rounded-2xl border-4 border-red-300 bg-red-50 p-5 shadow"
+      >
+        <h2 id="safety-now-title" className="text-2xl font-extrabold text-red-900">
+          🚨 {t('landing.safetyNowTitle')}
+        </h2>
+        <p className="mt-2 text-lg">{t('landing.safetyNowText')}</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Link
+            to="/help"
+            className="touch-target flex items-center rounded-2xl bg-rose-700 px-6 py-3 text-lg font-extrabold text-white hover:bg-rose-800"
+          >
+            {t('nav.help')} →
+          </Link>
+          <button
+            type="button"
+            onClick={toggleDiscreet}
+            className="touch-target rounded-2xl bg-white px-6 py-3 text-lg font-extrabold text-stone-800 ring-2 ring-stone-400 hover:bg-stone-100"
+          >
+            🕶️ {t('nav.discreet')}
+          </button>
+        </div>
+      </section>
+
+      <section aria-label={t('landing.privacyTitle')} className="mt-6">
+        <ul className="grid gap-3 text-center sm:grid-cols-3">
+          <li className="rounded-2xl bg-white p-4 shadow">
+            <span aria-hidden="true" className="text-3xl">
+              🔒
+            </span>
+            <p className="mt-1 text-lg font-bold">{t('landing.privacyNoAccount')}</p>
+          </li>
+          <li className="rounded-2xl bg-white p-4 shadow">
+            <span aria-hidden="true" className="text-3xl">
+              📔
+            </span>
+            <p className="mt-1 text-lg font-bold">{t('landing.privacyDeviceOnly')}</p>
+          </li>
+          <li className="rounded-2xl bg-white p-4 shadow">
+            <span aria-hidden="true" className="text-3xl">
+              🚪
+            </span>
+            <p className="mt-1 text-lg font-bold">{t('landing.privacyQuickExit')}</p>
+          </li>
+        </ul>
+      </section>
+
+      <section className="mt-10" aria-labelledby="signs-title">
+        <h2 id="signs-title" className="text-2xl font-bold">
+          {t('landing.signsTitle')}
+        </h2>
+        <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {TYPES.map((type) => (
+            <li key={type.key}>
+              <Link
+                to={`/support?category=${type.code}`}
+                className="block h-full rounded-2xl bg-white p-4 shadow transition hover:shadow-lg"
+              >
+                <span aria-hidden="true" className="text-3xl">
+                  {type.icon}
+                </span>
+                <span className="mt-2 block text-lg font-bold">{t(`landing.types.${type.key}`)}</span>
+                <span className="mt-1 block font-bold text-teal-800">{t('landing.checkSigns')} →</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="mt-10 rounded-2xl bg-white p-6 shadow" aria-labelledby="what-is">
+        <h2 id="what-is" className="text-2xl font-bold">
+          {t('landing.whatIs')}
+        </h2>
+        <p className="mt-3 text-lg">{t('landing.whatIsText')}</p>
+      </section>
+
+      <section className="mt-8 rounded-2xl bg-white p-6 shadow" aria-labelledby="law-search-title">
+        <h2 id="law-search-title" className="text-2xl font-bold">
+          ⚖️ {t('rights.title')}
+        </h2>
+        <form onSubmit={onLawSearch} className="mt-3 flex gap-2" role="search">
           <label htmlFor="home-law-search" className="sr-only">
             {t('rights.searchLabel')}
           </label>
@@ -53,7 +155,7 @@ export function LandingPage() {
             value={lawQuery}
             onChange={(e) => setLawQuery(e.target.value)}
             placeholder={t('rights2.searchHomePlaceholder')}
-            className="min-h-[3rem] flex-1 rounded-2xl border-2 border-stone-400 bg-white px-4 py-3 text-lg"
+            className="min-h-[3rem] flex-1 rounded-2xl border-2 border-stone-400 px-4 py-3 text-lg"
           />
           <button
             type="submit"
@@ -62,30 +164,6 @@ export function LandingPage() {
             🔎 {t('rights.search')}
           </button>
         </form>
-      </section>
-
-      <section className="mt-12 rounded-2xl bg-white p-6 shadow" aria-labelledby="what-is">
-        <h2 id="what-is" className="text-2xl font-bold">
-          {t('landing.whatIs')}
-        </h2>
-        <p className="mt-3 text-lg">{t('landing.whatIsText')}</p>
-        <p className="mt-3 text-lg font-bold text-rose-800">{t('landing.notYourFault')}</p>
-      </section>
-
-      <section className="mt-8" aria-labelledby="types-title">
-        <h2 id="types-title" className="text-2xl font-bold">
-          {t('landing.typesTitle')}
-        </h2>
-        <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {TYPE_KEYS.map((key) => (
-            <li key={key} className="rounded-2xl bg-white p-4 shadow">
-              <span aria-hidden="true" className="text-3xl">
-                {TYPE_ICONS[key]}
-              </span>
-              <p className="mt-2 text-lg font-bold">{t(`landing.types.${key}`)}</p>
-            </li>
-          ))}
-        </ul>
       </section>
     </div>
   )

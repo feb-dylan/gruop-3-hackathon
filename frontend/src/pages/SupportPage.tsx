@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 
 import { useAudioRecorder } from '../hooks/useAudioRecorder'
 import {
@@ -188,6 +188,13 @@ export function SupportPage() {
   }, [blindMode])
 
   const [stage, setStage] = useState<Stage>('safety')
+  const [searchParams] = useSearchParams()
+  // Deep link from Home sign cards (/support?category=digital): after the safety
+  // gate, jump straight into that category's questions.
+  const [pendingCategory] = useState(() => {
+    const c = searchParams.get('category') ?? ''
+    return CATEGORIES.some((x) => x.code === c) ? c : ''
+  })
   const [quiz, setQuiz] = useState<QuizData | null>(null)
   const [category, setCategory] = useState<string>('')
   const [answers, setAnswers] = useState<AnswerValue[]>([])
@@ -229,13 +236,23 @@ export function SupportPage() {
     setAssessError(false)
   }
 
+  function goToCategories() {
+    if (pendingCategory) {
+      setCategory(pendingCategory)
+      setAnswers([])
+      setStage('quiz')
+    } else {
+      setStage('categories')
+    }
+  }
+
   async function submitSafety() {
     if (!allSafetyAnswered) return
     setAssessError(false)
     try {
       const checked = await safetyCheck(safetyAnswers)
       setSafetyResult(checked)
-      if (checked.safe_to_continue) setStage('categories')
+      if (checked.safe_to_continue) goToCategories()
     } catch {
       setAssessError(true)
     }
@@ -429,7 +446,7 @@ export function SupportPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setStage('categories')}
+                  onClick={goToCategories}
                   className="touch-target rounded-xl bg-white px-5 py-3 font-bold ring-2 ring-stone-400 hover:bg-stone-100"
                 >
                   {t('supportFlow.safetyContinueAnyway')}
