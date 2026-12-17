@@ -19,12 +19,6 @@ const NAV_REST = [
   { to: '/helper', key: 'nav.helper' },
 ] as const
 
-const HOME_MENU = [
-  { to: '/', key: 'nav.home', end: true },
-  { to: '/dashboard', key: 'nav.dashboard', end: false },
-  { to: '/rights', key: 'nav.rights', end: false },
-] as const
-
 /**
  * Full-screen notes-app disguise. Replaces the entire site (no HerShield text,
  * nav, or footer). Notes are editable and saved on this device. To return, tap
@@ -300,27 +294,17 @@ export function Layout() {
         className="border-b border-stone-200 bg-white"
       >
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-1 px-4 py-2">
-          <details className="relative">
-            <summary className="touch-target flex cursor-pointer list-none items-center rounded-lg bg-stone-100 px-3 py-2 text-base font-bold hover:bg-stone-200">
-              🏠 {t('nav.home')} ▾
-            </summary>
-            <div className="absolute z-10 mt-2 flex w-56 flex-col rounded-xl border border-stone-200 bg-white p-2 shadow-lg">
-              {HOME_MENU.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.end}
-                  className={({ isActive }) =>
-                    `rounded-lg px-3 py-2 font-bold ${
-                      isActive ? 'bg-teal-800 text-white' : 'hover:bg-stone-100'
-                    }`
-                  }
-                >
-                  {t(item.key)}
-                </NavLink>
-              ))}
-            </div>
-          </details>
+          <NavLink
+            to="/"
+            end
+            className={({ isActive }) =>
+              `touch-target flex items-center rounded-lg px-3 py-2 text-base ${
+                isActive ? 'bg-teal-800 font-bold text-white' : 'hover:bg-stone-100'
+              }`
+            }
+          >
+            {t('nav.home')}
+          </NavLink>
           {NAV_PRIMARY.map((item) => (
             <NavLink
               key={item.to}

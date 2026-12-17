@@ -14,10 +14,19 @@ const TYPES = [
   { key: 'control', code: 'coercive_control', icon: '🔒' },
 ] as const
 
+const MODULES = [
+  { to: '/support', titleKey: 'dashboard.supportTitle', textKey: 'dashboard.supportText' },
+  { to: '/safety-plan', titleKey: 'dashboard.safetyTitle', textKey: 'dashboard.safetyText' },
+  { to: '/digital-safety', titleKey: 'dashboard.digitalTitle', textKey: 'dashboard.digitalText' },
+  { to: '/rights', titleKey: 'dashboard.rightsTitle', textKey: 'dashboard.rightsText' },
+  { to: '/help', titleKey: 'dashboard.helpTitle', textKey: 'dashboard.helpText' },
+  { to: '/journal', titleKey: 'dashboard.journalTitle', textKey: 'dashboard.journalText' },
+] as const
+
 /**
  * Main page for a woman who may be experiencing abuse. Order is deliberate:
- * reassurance and safe next steps first (above the fold), education after —
- * she should never have to read before she can act.
+ * reassurance and safe next steps first (above the fold), then the module
+ * hub (formerly a separate Dashboard page), education last.
  * Burmese strings need native-speaker review.
  */
 export function LandingPage() {
@@ -126,6 +135,26 @@ export function LandingPage() {
                 </span>
                 <span className="mt-2 block text-lg font-bold">{t(`landing.types.${type.key}`)}</span>
                 <span className="mt-1 block font-bold text-teal-800">{t('landing.checkSigns')} →</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="mt-10" aria-labelledby="modules-title">
+        <h2 id="modules-title" className="text-2xl font-bold">
+          {t('dashboard.title')}
+        </h2>
+        <p className="mt-1 text-lg">{t('dashboard.subtitle')}</p>
+        <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+          {MODULES.map((card) => (
+            <li key={card.to}>
+              <Link
+                to={card.to}
+                className="block h-full rounded-2xl bg-white p-4 shadow transition hover:shadow-lg"
+              >
+                <h3 className="text-lg font-bold text-teal-900">{t(card.titleKey)}</h3>
+                <p className="mt-1 text-base">{t(card.textKey)}</p>
               </Link>
             </li>
           ))}
