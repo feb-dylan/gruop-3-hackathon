@@ -11,6 +11,7 @@ import {
   fetchScenarioCards,
   safetyCheck,
   sendSupportChat,
+  submitCase,
   submitTriage,
   type AssessResult,
   type ChatResult,
@@ -21,8 +22,6 @@ import {
 } from '../lib/api'
 import { load, STORAGE_KEYS } from '../lib/storage'
 import { fetchSpeechCapabilities, splitForSpeech, synthesizeSpeech, transcribeAudio, unlockAudio } from '../lib/speech'
-import { stopGuideVoice } from '../services/guideVoice'
-import { useApp } from '../state'
 
 interface Message {
   role: 'user' | 'assistant'
@@ -56,7 +55,7 @@ export function SupportPage() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const lang = answerLanguage(i18n.language)
-  const { blindMode, blindLang } = useApp()
+  const [playingIdx, setPlayingIdx] = useState<number | null>(null)
   const [voiceStatus, setVoiceStatus] = useState('')
   const [speaking, setSpeaking] = useState(false)
   const audioRef = useRef<HTMLAudioElement | null>(null)
@@ -75,6 +74,7 @@ export function SupportPage() {
     playResolveRef.current?.()
     playResolveRef.current = null
     setSpeaking(false)
+    setPlayingIdx(null)
     setVoiceStatus('')
   }
 
@@ -99,20 +99,20 @@ export function SupportPage() {
     })
   }
 
-  async function speakReply(text: string) {
-    stopGuideVoice() // answers take over from guidance (MyETSI coordination)
+  async function speakReply(text: string, idx: number | null) {
     const run = ++speakRunRef.current
     speakAbortRef.current?.abort()
     const controller = new AbortController()
     speakAbortRef.current = controller
     setSpeaking(true)
+    setPlayingIdx(idx)
     setVoiceStatus(t('blind.speaking'))
     try {
       for (const segment of splitForSpeech(text)) {
         if (run !== speakRunRef.current || controller.signal.aborted) break
         let blob: Blob
         try {
-          blob = await synthesizeSpeech(segment, blindLang, controller.signal)
+          blob = await synthesizeSpeech(segment, lang, controller.signal)
         } catch {
           break
         }
@@ -127,6 +127,7 @@ export function SupportPage() {
     } finally {
       if (run === speakRunRef.current) {
         setSpeaking(false)
+        setPlayingIdx(null)
         setVoiceStatus('')
       }
     }
@@ -135,7 +136,7 @@ export function SupportPage() {
   async function handleRecording(recording: { blob: Blob }) {
     setVoiceStatus(t('blind.processing'))
     try {
-      const text = await transcribeAudio(recording.blob, blindLang)
+      const text = await transcribeAudio(recording.blob, lang)
       if (!text.trim()) {
         setVoiceStatus(t('blind.recErrors.generic'))
         return
@@ -156,7 +157,6 @@ export function SupportPage() {
   const recorder = useAudioRecorder({
     silenceStopMs: 2000,
     onStart: () => {
-      stopGuideVoice() // never record over guidance speech
       stopSpeaking()
       setVoiceStatus(t('blind.listening'))
     },
@@ -165,32 +165,20 @@ export function SupportPage() {
       setVoiceStatus(t(`blind.recErrors.${code}`, { defaultValue: t('blind.recErrors.generic') })),
   })
 
-  // Pre-check voice availability for her language (MyETSI shows an unavailable
-  // notice instead of letting her record into a dead end).
+  // Pre-check voice availability for her selected language (warns before recording).
   const [voiceReady, setVoiceReady] = useState<boolean | null>(null)
   useEffect(() => {
-    if (!blindMode) return
     let alive = true
     fetchSpeechCapabilities()
       .then((caps) => {
         if (!alive) return
-        setVoiceReady(blindLang === 'en' ? caps.asr_en && caps.tts_en : caps.asr_my && caps.tts_my)
+        setVoiceReady(lang === 'en' ? caps.asr_en && caps.tts_en : caps.asr_my && caps.tts_my)
       })
       .catch(() => alive && setVoiceReady(false))
     return () => {
       alive = false
     }
-  }, [blindMode, blindLang])
-
-  // Spoken guidance pauses the spoken answer, so two voices never overlap.
-  useEffect(() => {
-    if (!blindMode) return
-    const handler = () => stopSpeaking()
-    window.addEventListener('hershield:guide-speaking', handler)
-    return () => window.removeEventListener('hershield:guide-speaking', handler)
-    // stopSpeaking only touches refs/setters, so the first-render closure stays valid.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [blindMode])
+  }, [lang])
 
   const [searchParams] = useSearchParams()
   const initialAsk = searchParams.get('ask') ?? ''
@@ -220,6 +208,14 @@ export function SupportPage() {
   const [draft, setDraft] = useState(initialAsk)
   const [busy, setBusy] = useState(false)
   const [chatError, setChatError] = useState(false)
+  const [showCaseForm, setShowCaseForm] = useState(false)
+  const [caseCategory, setCaseCategory] = useState('general')
+  const [caseUrgency, setCaseUrgency] = useState('normal')
+  const [caseSummary, setCaseSummary] = useState('')
+  const [caseContact, setCaseContact] = useState('')
+  const [caseConsent, setCaseConsent] = useState(false)
+  const [caseSentId, setCaseSentId] = useState<number | null>(null)
+  const [caseError, setCaseError] = useState<string | null>(null)
 
   useEffect(() => {
     let alive = true
@@ -358,6 +354,39 @@ export function SupportPage() {
     }
   }
 
+  function openCaseForm() {
+    const lastAssistant = [...messages].reverse().find((m) => m.result)
+    const lastUser = [...messages].reverse().find((m) => m.role === 'user')
+    setCaseCategory(lastAssistant?.result?.indicators[0] ?? 'general')
+    setCaseSummary(lastUser?.text ?? '')
+    setCaseError(null)
+    setShowCaseForm(true)
+  }
+
+  async function submitCaseForm(event: FormEvent) {
+    event.preventDefault()
+    if (!caseConsent) {
+      setCaseError(t('cases.consentRequired'))
+      return
+    }
+    setCaseError(null)
+    try {
+      const res = await submitCase({
+        category: caseCategory,
+        summary: caseSummary.trim(),
+        preferred_contact: caseContact.trim(),
+        urgency: caseUrgency,
+        consent: caseConsent,
+      })
+      setCaseSentId(res.id)
+    } catch (err) {
+      const code = err instanceof ApiError ? err.code : 'generic'
+      setCaseError(
+        code === 'consent_required' ? t('cases.consentRequired') : t('cases.error'),
+      )
+    }
+  }
+
   async function send(text: string) {
     const trimmed = text.trim()
     if (!trimmed || busy) return
@@ -368,7 +397,6 @@ export function SupportPage() {
     try {
       const chatResult = await sendSupportChat(trimmed, lang)
       setMessages((prev) => [...prev, { role: 'assistant', text: chatResult.reply, result: chatResult }])
-      if (blindMode) void speakReply(chatResult.reply)
     } catch {
       setChatError(true)
     } finally {
@@ -396,13 +424,12 @@ export function SupportPage() {
       <h1 className="text-3xl font-extrabold">{t('support.title')}</h1>
       <p className="mt-2 max-w-3xl text-lg">{t('support.intro')}</p>
 
-      {blindMode && (
-        <section
+      <section
           aria-label={t('blind.voiceMode')}
           className="mt-4 rounded-2xl bg-teal-900 p-5 text-white shadow"
         >
           <h2 className="text-xl font-extrabold">
-            🎧 {t('blind.voiceMode')} ({blindLang === 'en' ? 'English' : 'မြန်မာ'})
+            🎧 {t('blind.voiceMode')} ({lang === 'en' ? 'English' : 'မြန်မာ'})
           </h2>
           <div className="mt-3 flex flex-wrap gap-2">
             <button
@@ -441,7 +468,6 @@ export function SupportPage() {
           )}
           <audio ref={audioRef} className="sr-only" aria-hidden="true" tabIndex={-1} />
         </section>
-      )}
 
       {stage === 'safety' && (
         <section aria-label={t('supportFlow.safetyTitle')} className="mt-6">
@@ -992,6 +1018,18 @@ export function SupportPage() {
                       </div>
                     </div>
                   )}
+                  {msg.result && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (playingIdx === i) stopSpeaking()
+                        else if (msg.result) void speakReply(msg.result.reply, i)
+                      }}
+                      className="touch-target mt-3 rounded-xl bg-teal-800 px-4 py-2 font-bold text-white hover:bg-teal-900"
+                    >
+                      {playingIdx === i ? `⏹ ${t('blind.stopSpeaking')}` : `🔊 ${t('support.hearAnswer')}`}
+                    </button>
+                  )}
                   {msg.result && msg.result.knowledge && msg.result.knowledge.length > 0 && (
                     <div className="mt-3">
                       <p className="font-bold">📚 {t('support.knowledgeTitle')}</p>
@@ -1041,6 +1079,108 @@ export function SupportPage() {
               {t('support.send')}
             </button>
           </form>
+
+        {messages.length > 0 && (
+          <div className="mt-4 rounded-2xl bg-white p-5 shadow">
+            {!showCaseForm ? (
+              <button
+                type="button"
+                onClick={openCaseForm}
+                className="touch-target rounded-2xl bg-teal-800 px-6 py-3 text-lg font-extrabold text-white hover:bg-teal-900"
+              >
+                🛡️ {t('cases.sendCase')}
+              </button>
+            ) : caseSentId ? (
+              <p role="status" className="text-lg font-bold text-teal-900">
+                ✅ {t('cases.sentOk', { id: caseSentId })}
+              </p>
+            ) : (
+              <form onSubmit={(e) => void submitCaseForm(e)}>
+                <h2 className="text-xl font-extrabold">🛡️ {t('cases.sendCase')}</h2>
+                <p className="mt-1 text-base">{t('cases.sendCaseHint')}</p>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <label className="block">
+                    <span className="font-bold">{t('cases.category')}</span>
+                    <select
+                      value={caseCategory}
+                      onChange={(e) => setCaseCategory(e.target.value)}
+                      className="mt-1 w-full rounded-xl border-2 border-stone-400 px-3 py-2 text-lg"
+                    >
+                      <option value="general">{t('cases.catGeneral')}</option>
+                      {(['physical', 'emotional', 'sexual', 'economic', 'digital', 'coercive_control'] as const).map(
+                        (code) => (
+                          <option key={code} value={code}>
+                            {t(`indicators.${code}`)}
+                          </option>
+                        ),
+                      )}
+                    </select>
+                  </label>
+                  <label className="block">
+                    <span className="font-bold">{t('cases.urgency')}</span>
+                    <select
+                      value={caseUrgency}
+                      onChange={(e) => setCaseUrgency(e.target.value)}
+                      className="mt-1 w-full rounded-xl border-2 border-stone-400 px-3 py-2 text-lg"
+                    >
+                      <option value="normal">{t('cases.urgencyNormal')}</option>
+                      <option value="urgent">{t('cases.urgencyUrgent')}</option>
+                    </select>
+                  </label>
+                </div>
+                <label className="mt-3 block">
+                  <span className="font-bold">{t('cases.summaryLabel')}</span>
+                  <textarea
+                    value={caseSummary}
+                    onChange={(e) => setCaseSummary(e.target.value)}
+                    rows={4}
+                    minLength={10}
+                    required
+                    className="mt-1 w-full rounded-xl border-2 border-stone-400 px-3 py-2 text-lg"
+                  />
+                </label>
+                <label className="mt-3 block">
+                  <span className="font-bold">{t('cases.contactLabel')}</span>
+                  <input
+                    value={caseContact}
+                    onChange={(e) => setCaseContact(e.target.value)}
+                    className="mt-1 w-full rounded-xl border-2 border-stone-400 px-3 py-2 text-lg"
+                  />
+                </label>
+                <label className="touch-target mt-3 flex cursor-pointer items-center gap-3 text-lg font-bold">
+                  <input
+                    type="checkbox"
+                    className="h-6 w-6 shrink-0"
+                    checked={caseConsent}
+                    onChange={(e) => setCaseConsent(e.target.checked)}
+                  />
+                  {t('cases.consentLabel')}
+                </label>
+                {caseError && (
+                  <p className="mt-3 rounded-xl bg-red-100 p-3 font-bold text-red-900" role="alert">
+                    {caseError}
+                  </p>
+                )}
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <button
+                    type="submit"
+                    disabled={!caseConsent || caseSummary.trim().length < 10}
+                    className="touch-target rounded-2xl bg-rose-700 px-6 py-3 text-lg font-extrabold text-white hover:bg-rose-800 disabled:opacity-50"
+                  >
+                    🛡️ {t('cases.sendCase')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowCaseForm(false)}
+                    className="touch-target rounded-2xl bg-white px-6 py-3 font-bold ring-2 ring-stone-400 hover:bg-stone-100"
+                  >
+                    {t('supportFlow.back')}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        )}
         </section>
       )}
 

@@ -34,9 +34,6 @@ export function LandingPage() {
   return (
     <div>
       <section className="text-center" aria-labelledby="home-title">
-        <p aria-hidden="true" className="text-6xl">
-          🛡️
-        </p>
         <h1 id="home-title" className="mt-2 text-4xl font-extrabold text-teal-950">
           {t('landing.title')}
         </h1>

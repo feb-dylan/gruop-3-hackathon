@@ -55,16 +55,24 @@ in Burmese or English.
    profile is stored server-side.
 8. **Team knowledge base** — searchable sources in
    `backend/data/team_sources/` (team Penal Code extracts EN + Burmese law
-   summaries, plus official MLIS Penal Code/Child Rights/Telecommunications
-   texts and the GEN service-provision report) ingested into two
-   language-partitioned KBs (119 chunks) and retrieved by the AI Support
-   chat with per-hit provenance. See `docs/KNOWLEDGE_SOURCES.md`.
-9. **Blind / voice mode** — on first arrival the site asks whether she is
-   blind or visually impaired; if yes, she chooses her voice language
-   (Burmese/English) and can ask questions by voice on AI Support and hear
-   answers spoken (local MyETSI ASR/TTS models, copied/adapted; opt-in deps
-   in `backend/requirements-blind.txt`, weights in gitignored
-   `backend/models/`). Toggle anytime in the header (🎧).
+   summaries and the five Myanmar abuse-case books, plus official MLIS
+   Penal Code/Child Rights/Telecommunications texts, Istanbul Convention,
+   GEN services report, NNEDV, WHO RESPECT, SG case) ingested into two
+   language-partitioned KBs (297 chunks) and retrieved by AI Support chat
+   and Know Your Rights search with per-hit provenance. See
+   `docs/KNOWLEDGE_SOURCES.md`.
+9. **Voice chat (for everyone)** — on AI Support, tap 🎤 to ask by voice
+   (Burmese ASR or English Whisper, by selected language) and tap 🔊
+   **Hear** on any answer to listen (local MyanmarTTS/Piper; opt-in deps in
+   `backend/requirements-blind.txt`, weights in gitignored
+   `backend/models/`). Nothing auto-plays. There is no arrival gate and no
+   keyboard-focus spoken guidance — Tab/Enter work natively for keyboard
+   and screen-reader users.
+10. **Police/admin dashboard** — optional `admin` role (seeded from
+    `ADMIN_USERNAME`/`ADMIN_PASSWORD` in `backend/.env`). Women can
+    explicitly send a case from AI Support (consent-gated; chat/journals
+    are never shared); the dashboard lists cases with status workflow
+    (pending → reviewed → referred → closed) and notes.
 
 ## Run locally
 

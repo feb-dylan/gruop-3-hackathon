@@ -57,6 +57,40 @@ short precise sections (e.g. Telecom §66) outrank long repetitive ones.
 
 KB totals after Batch 3: **216 chunks (191 en + 25 my)** across 11 files.
 
+## Batch 4 — Myanmar abuse-case books + Istanbul Convention (2026-12-17)
+
+Team-provided Burmese documents (all verified clean Myanmar Unicode,
+zawgyi probability 0.000) plus one fetched international law book:
+
+| File | KB | Category | Chunks | Notes |
+|---|---|---|---|---|
+| `Myanmar_physical_abuse_MM.docx` | my | physical | 11 | Team Burmese Penal Code extract (WIPO Lex cited in source) |
+| `Myanmar_emotional_abuse_MM.docx` | my | emotional | 7 | Team Burmese extract |
+| `Myanmar_economic_abuse_MM.docx` | my | economic | 20 | Team Burmese extract |
+| `Myanmar_digital_abuse_MM.docx` | my | digital | 13 | Team Burmese extract |
+| `Sexual_Abuse_MM.docx` | my | sexual | 2 | Self-labelled draft translation, not official legal text |
+| `Istanbul Convention (EN).txt` | en | prevention | 28 | Council of Europe 2011, official PDF extracts (Arts. 3–4, prevention, protection/support, 51–53) |
+
+KB totals after Batch 4: **297 chunks (219 en + 78 my)** across 17 files.
+Burmese chat/Rights answers now ground in these team books first-class.
+
+## Pivot notes (2026-12-17, user direction)
+
+- **Spoken-guidance (Tab-focus) layer and blind arrival gate removed** —
+  the audience is women generally, not blind students. Voice remains as
+  chat input (mic button for everyone) plus a per-answer **Hear** button
+  (TTS on demand only, never auto-spoken).
+- **Admin role ("police") added**: normal `user` accounts plus an `admin`
+  seeded from `ADMIN_USERNAME`/`ADMIN_PASSWORD` in `backend/.env`.
+  Demo seed created for the hackathon: username `police` — **change the
+  password in `.env` before any real deployment** (value intentionally not
+  stored in this repo).
+- **Support cases**: only what a woman explicitly submits (consent-gated)
+  from AI Support is stored (`support_cases`); chat transcripts, journals
+  and checker answers are never visible on the admin dashboard.
+- UI restyled warmer/less template-like (serif headings, warm ivory
+  background, softer demo banner).
+
 Blind/voice mode (2026-12-17): ASR/TTS services copied/adapted from the
 sibling MyETSI project (freococo ASR + MyanmarTTS for Burmese, Whisper +
 Piper for English; weights copied to gitignored `backend/models/`). Chat

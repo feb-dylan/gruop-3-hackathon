@@ -75,6 +75,18 @@ CREATE TABLE IF NOT EXISTS sessions (
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     expires_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS support_cases (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    category TEXT NOT NULL,
+    summary TEXT NOT NULL,
+    preferred_contact TEXT NOT NULL DEFAULT '',
+    urgency TEXT NOT NULL DEFAULT 'normal',
+    status TEXT NOT NULL DEFAULT 'pending',
+    admin_note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 CREATE TABLE IF NOT EXISTS knowledge_sources (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     file_name TEXT NOT NULL,
@@ -104,6 +116,11 @@ def init_db() -> None:
         conn = connect()
         try:
             conn.executescript(SCHEMA)
+            # Migration: users.role for normal-user vs admin (police dashboard).
+            columns = {r[1] for r in conn.execute("PRAGMA table_info(users)").fetchall()}
+            if "role" not in columns:
+                conn.execute("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'user'")
+                conn.commit()
             count = conn.execute("SELECT COUNT(*) FROM legal_documents").fetchone()[0]
             if count == 0:
                 from app.seed_data import LEGAL_DOCUMENTS, SCENARIOS

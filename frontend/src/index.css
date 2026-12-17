@@ -3,6 +3,15 @@
 body {
   margin: 0;
   font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  background-color: #fbf6ee;
+  color: #1f2a2e;
+}
+
+/* Warm editorial headings (less "AI-startup" look). */
+h1,
+h2,
+h3 {
+  font-family: Georgia, 'Times New Roman', serif;
 }
 
 /* Myanmar text needs generous line-height (same convention as MyETSI). */

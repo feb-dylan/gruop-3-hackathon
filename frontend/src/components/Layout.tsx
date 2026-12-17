@@ -2,9 +2,6 @@ import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Outlet } from 'react-router'
 
-import { REPEAT_GUIDE_EVENT, setGuideEnabled } from '../accessibility/spokenGuide'
-import { useGuideEnabled, useSpokenGuide } from '../hooks/useSpokenGuide'
-import { BlindGate } from './BlindGate'
 import { quickExit, useApp } from '../state'
 
 const NAV = [
@@ -20,9 +17,7 @@ const NAV = [
 
 export function Layout() {
   const { t, i18n } = useTranslation()
-  const { discreet, toggleDiscreet, blindMode, blindLang, setBlindMode, user, authLoading, signOut } = useApp()
-  const guideOn = useGuideEnabled()
-  useSpokenGuide()
+  const { discreet, toggleDiscreet, user, authLoading, signOut } = useApp()
   const lang = i18n.language === 'en' ? 'en' : 'my'
 
   // Alt+Shift+X = Quick Exit (keyboard equivalent of the button).
@@ -47,7 +42,7 @@ export function Layout() {
   }
 
   const headerBg = discreet ? 'bg-stone-200 text-stone-800' : 'bg-teal-900 text-white'
-  const pageBg = discreet ? 'bg-stone-100' : 'bg-rose-50'
+  const pageBg = discreet ? 'bg-stone-100' : 'bg-[#FBF6EE]'
 
   return (
     <div className={`flex min-h-screen flex-col ${pageBg}`}>
@@ -58,8 +53,7 @@ export function Layout() {
         Skip to content
       </a>
 
-      <BlindGate />
-      <div className="bg-amber-300 px-4 py-2 text-center text-sm font-bold text-amber-950" role="status">
+      <div className="border-b border-amber-200 bg-amber-100 px-4 py-2 text-center text-sm font-bold text-amber-950" role="status">
         {t('app.demoBanner')}
       </div>
 
@@ -99,6 +93,14 @@ export function Layout() {
                   >
                     {t('auth.profileBtn')}
                   </Link>
+                  {user.role === 'admin' && (
+                    <Link
+                      to="/admin"
+                      className="touch-target flex items-center rounded-lg bg-amber-300 px-3 py-2 text-base font-extrabold text-amber-950 hover:bg-amber-400"
+                    >
+                      🛡️ {t('admin.title')}
+                    </Link>
+                  )}
                   <button
                     type="button"
                     onClick={() => void signOut()}
@@ -137,18 +139,6 @@ export function Layout() {
             </label>
             <button
               type="button"
-              onClick={() => {
-                const next = !blindMode
-                setBlindMode(next, blindLang)
-                if (next) setGuideEnabled(true)
-              }}
-              aria-pressed={blindMode}
-              className="touch-target flex items-center gap-1 rounded-lg bg-white/20 px-3 py-2 text-base font-bold hover:bg-white/30"
-            >
-              🎧 {t('blind.voiceMode')}
-            </button>
-            <button
-              type="button"
               onClick={toggleDiscreet}
               aria-pressed={discreet}
               className="touch-target rounded-lg bg-white/20 px-3 py-2 text-base font-bold hover:bg-white/30"
@@ -180,27 +170,6 @@ export function Layout() {
       </main>
 
       <footer className="border-t-2 border-stone-300 bg-white px-4 py-4 text-center text-base text-stone-700">
-        <div className="mb-3 flex flex-wrap items-center justify-center gap-4">
-          <button
-            type="button"
-            aria-keyshortcuts="Alt+Shift+I"
-            onClick={() => window.dispatchEvent(new Event(REPEAT_GUIDE_EVENT))}
-            className={`touch-target rounded-xl px-4 py-2 font-bold ${
-              discreet ? 'bg-stone-200 text-stone-800' : 'bg-teal-800 text-white hover:bg-teal-900'
-            }`}
-          >
-            🔊 {t('guide.hearAgain')}
-          </button>
-          <label className="touch-target flex cursor-pointer items-center gap-2 font-bold">
-            <input
-              type="checkbox"
-              className="h-6 w-6"
-              checked={guideOn}
-              onChange={(e) => setGuideEnabled(e.target.checked)}
-            />
-            {t('guide.toggle')}
-          </label>
-        </div>
         <p>{t('footer.privacy')}</p>
         <p className="mt-1 font-bold">{t('footer.demo')}</p>
         <p className="mt-1 text-sm">

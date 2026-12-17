@@ -105,6 +105,21 @@ export interface AppUser {
   id: number
   username: string
   display_name: string
+  role: string
+}
+
+export interface SupportCase {
+  id: number
+  user_id: number | null
+  username: string | null
+  category: string
+  summary: string
+  preferred_contact: string
+  urgency: string
+  status: string
+  admin_note: string
+  created_at: string
+  updated_at: string
 }
 
 export interface Profile {
@@ -237,6 +252,31 @@ export function fetchMe(): Promise<AuthResult> {
 
 export function updateProfile(profile: Partial<Profile> & { display_name?: string }): Promise<AuthResult> {
   return sendJson<AuthResult>('PUT', '/api/profiles/me', profile)
+}
+
+export function submitCase(body: {
+  category: string
+  summary: string
+  preferred_contact?: string
+  urgency: string
+  consent: boolean
+}): Promise<{ id: number; status: string }> {
+  return sendJson('POST', '/api/cases', body)
+}
+
+export function fetchAdminCases(status = ''): Promise<SupportCase[]> {
+  return getJson(`/api/admin/cases${status ? `?status=${status}` : ''}`)
+}
+
+export function fetchAdminCase(id: number): Promise<SupportCase> {
+  return getJson(`/api/admin/cases/${id}`)
+}
+
+export function updateAdminCase(
+  id: number,
+  body: { status: string; admin_note?: string },
+): Promise<SupportCase> {
+  return sendJson('PATCH', `/api/admin/cases/${id}`, body)
 }
 
 /** Current answer language from i18n (shared with the UI language in this prototype). */

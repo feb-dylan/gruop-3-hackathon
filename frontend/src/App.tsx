@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router'
 
 import { Layout } from './components/Layout'
+import { AdminPage } from './pages/AdminPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { DigitalSafetyPage } from './pages/DigitalSafetyPage'
 import { HelpPage } from './pages/HelpPage'
@@ -30,6 +31,7 @@ export default function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/admin" element={<AdminPage />} />
         </Route>
       </Routes>
     </AppProvider>

@@ -25,6 +25,12 @@ _MY_SECTION = re.compile(r"^[၀-၉0-9]+။\s*(.+)$")
 
 FILE_CATEGORY = {
     "sexual abuse.docx": "sexual",
+    "sexual_abuse_mm.docx": "sexual",
+    "myanmar_digital_abuse_mm.docx": "digital",
+    "myanmar_economic_abuse_mm.docx": "economic",
+    "myanmar_emotional_abuse_mm.docx": "emotional",
+    "myanmar_physical_abuse_mm.docx": "physical",
+    "istanbul convention (en).txt": "prevention",
     "emotional abuse.docx": "emotional",
     "physical abuse.docx": "physical",
     "telecommunications law 2013 (en).txt": "digital",
@@ -210,7 +216,15 @@ def ingest_team_sources(conn=None) -> list[dict]:
             lower = path.name.lower()
             default_category = FILE_CATEGORY.get(lower, "laws_generic")
             if path.suffix.lower() == ".docx":
-                chunks = chunk_english_docx(extract_docx_paragraphs(path), default_category)
+                paras = extract_docx_paragraphs(path)
+                joined = "\n".join(paras)
+                if detect_language(joined) == "my":
+                    chunks = chunk_generic_text(joined, default_category)
+                    title = paras[0][:60] if paras else path.stem
+                    for c in chunks:
+                        c["heading"] = f"{title} — {c['heading'][:40]}" if not c["heading"].startswith(title) else c["heading"]
+                else:
+                    chunks = chunk_english_docx(paras, default_category)
             elif path.suffix.lower() == ".txt":
                 text = path.read_text(encoding="utf-8")
                 if detect_language(text) == "my":

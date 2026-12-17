@@ -12,6 +12,7 @@
 
 import hashlib
 import json
+import os
 import re
 import secrets
 from datetime import datetime, timedelta, timezone
@@ -350,12 +351,49 @@ def _check_password(password: str, stored: str) -> bool:
         return False
 
 
+def _seed_admin() -> None:
+    """Create/promote the police admin user from ADMIN_USERNAME/ADMIN_PASSWORD
+    in backend/.env (gitignored). Demo credential — change before real use."""
+    try:
+        from dotenv import load_dotenv
+
+        load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+    except Exception:
+        pass
+    username = os.environ.get("ADMIN_USERNAME", "").strip().lower()
+    password = os.environ.get("ADMIN_PASSWORD", "")
+    if not username or len(password) < 8:
+        return
+    conn = db.connect()
+    try:
+        existing = conn.execute("SELECT id FROM users WHERE username = ?", (username,)).fetchone()
+        if existing:
+            conn.execute("UPDATE users SET role = 'admin' WHERE id = ?", (existing["id"],))
+        else:
+            cur = conn.execute(
+                "INSERT INTO users (username, password_hash, display_name, role) VALUES (?, ?, ?, 'admin')",
+                (username, _hash_password(password), "Police Support"),
+            )
+            conn.execute("INSERT INTO profiles (user_id) VALUES (?)", (cur.lastrowid,))
+        conn.commit()
+    finally:
+        conn.close()
+
+
+_seed_admin()
+
+
 def _token_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
 def _public_user(row) -> dict:
-    return {"id": row["id"], "username": row["username"], "display_name": row["display_name"]}
+    return {
+        "id": row["id"],
+        "username": row["username"],
+        "display_name": row["display_name"],
+        "role": row["role"] if "role" in row.keys() else "user",
+    }
 
 
 def _public_profile(row) -> dict:
@@ -625,6 +663,147 @@ async def speech_synthesize(body: SynthesizeRequest):
             "Cache-Control": "no-store",
         },
     )
+
+
+# --- Support cases + police/admin dashboard ----------------------------------
+# A case exists ONLY when a woman explicitly sends one from AI Support
+# (consent checkbox). Chat transcripts, journal and checker answers are
+# never shared here. Guests may submit; the linked account (if any) is shown
+# to the admin so follow-up is possible.
+
+class CaseCreate(BaseModel):
+    category: str = Field(default="general", max_length=40)
+    summary: str = Field(min_length=10, max_length=2000)
+    preferred_contact: str = Field(default="", max_length=120)
+    urgency: str = Field(default="normal", pattern="^(normal|urgent)$")
+    consent: bool = False
+
+
+_case_hits: dict[str, list[float]] = {}
+
+
+def _case_rate_ok(key: str) -> bool:
+    import time as _time
+
+    now = _time.monotonic()
+    hits = [t for t in _case_hits.get(key, []) if t > now - 3600]
+    if len(hits) >= 10:
+        _case_hits[key] = hits
+        return False
+    hits.append(now)
+    _case_hits[key] = hits
+    return True
+
+
+@app.post("/api/cases", status_code=201)
+def create_case(body: CaseCreate, request: Request):
+    if not body.consent:
+        return JSONResponse(status_code=422, content={"detail": {"code": "consent_required"}})
+    ip = request.client.host if request.client else "unknown"
+    if not _case_rate_ok(ip):
+        return JSONResponse(status_code=429, content={"detail": {"code": "rate_limited"}})
+    user, _profile = _session_user(request)
+    conn = db.connect()
+    try:
+        cur = conn.execute(
+            "INSERT INTO support_cases (user_id, category, summary, preferred_contact, urgency) VALUES (?, ?, ?, ?, ?)",
+            (
+                user["id"] if user else None,
+                body.category.strip()[:40] or "general",
+                body.summary.strip(),
+                body.preferred_contact.strip()[:120],
+                body.urgency,
+            ),
+        )
+        conn.commit()
+        return {"id": cur.lastrowid, "status": "pending"}
+    finally:
+        conn.close()
+
+
+def _require_admin(request: Request):
+    user, _profile = _session_user(request)
+    if user is None:
+        return None, _unauthorized()
+    role = user["role"] if "role" in user.keys() else "user"
+    if role != "admin":
+        return None, JSONResponse(status_code=403, content={"detail": {"code": "forbidden"}})
+    return user, None
+
+
+def _case_row(conn, case_id: int):
+    return conn.execute(
+        "SELECT c.*, u.username FROM support_cases c LEFT JOIN users u ON u.id = c.user_id WHERE c.id = ?",
+        (case_id,),
+    ).fetchone()
+
+
+@app.get("/api/admin/cases")
+def admin_cases(request: Request, status: str = ""):
+    _admin, err = _require_admin(request)
+    if err:
+        return err
+    conn = db.connect()
+    try:
+        if status:
+            rows = conn.execute(
+                "SELECT c.*, u.username FROM support_cases c LEFT JOIN users u ON u.id = c.user_id "
+                "WHERE c.status = ? ORDER BY c.id DESC LIMIT 200",
+                (status,),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT c.*, u.username FROM support_cases c LEFT JOIN users u ON u.id = c.user_id "
+                "ORDER BY c.id DESC LIMIT 200"
+            ).fetchall()
+        return db.rows_to_dicts(rows)
+    finally:
+        conn.close()
+
+
+@app.get("/api/admin/cases/{case_id}")
+def admin_case_detail(case_id: int, request: Request):
+    _admin, err = _require_admin(request)
+    if err:
+        return err
+    conn = db.connect()
+    try:
+        row = _case_row(conn, case_id)
+        if row is None:
+            return JSONResponse(status_code=404, content={"detail": {"code": "case_not_found"}})
+        return dict(row)
+    finally:
+        conn.close()
+
+
+class CaseUpdate(BaseModel):
+    status: str = Field(pattern="^(pending|reviewed|referred|closed)$")
+    admin_note: str | None = Field(default=None, max_length=1000)
+
+
+@app.patch("/api/admin/cases/{case_id}")
+def admin_update_case(case_id: int, body: CaseUpdate, request: Request):
+    _admin, err = _require_admin(request)
+    if err:
+        return err
+    conn = db.connect()
+    try:
+        if body.admin_note is not None:
+            cur = conn.execute(
+                "UPDATE support_cases SET status = ?, admin_note = ?, updated_at = datetime('now') WHERE id = ?",
+                (body.status, body.admin_note.strip(), case_id),
+            )
+        else:
+            cur = conn.execute(
+                "UPDATE support_cases SET status = ?, updated_at = datetime('now') WHERE id = ?",
+                (body.status, case_id),
+            )
+        conn.commit()
+        if cur.rowcount == 0:
+            return JSONResponse(status_code=404, content={"detail": {"code": "case_not_found"}})
+        return dict(_case_row(conn, case_id))
+    finally:
+        conn.close()
 
 
 # --- Serve the built frontend (single-command demo) --------------------------

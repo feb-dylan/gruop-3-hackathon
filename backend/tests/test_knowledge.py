@@ -27,6 +27,12 @@ TEAM_FILES = {
     "NNEDV Technology Safety (EN).txt",
     "WHO RESPECT Framework (EN).txt",
     "Case SGHC 119-2017 Hurt (EN).txt",
+    "Sexual_Abuse_MM.docx",
+    "Myanmar_digital_abuse_MM.docx",
+    "Myanmar_economic_abuse_MM.docx",
+    "Myanmar_emotional_abuse_MM.docx",
+    "Myanmar_physical_abuse_MM.docx",
+    "Istanbul Convention (EN).txt",
 }
 
 
@@ -43,8 +49,8 @@ def test_team_sources_ingested_two_language_kbs():
     finally:
         conn.close()
     assert {s["file_name"] for s in sources} == TEAM_FILES
-    assert en_chunks >= 90  # team docx (17) + MLIS batch (penal 35, telecom, child, GEN)
-    assert my_chunks == 25  # Laws.txt paragraphs
+    assert en_chunks >= 200  # docx (17) + MLIS batch + NNEDV/RESPECT/case/Istanbul
+    assert my_chunks >= 75  # Laws.txt (25) + Myanmar abuse MM docx (~53)
 
 
 def test_ingest_is_idempotent():
