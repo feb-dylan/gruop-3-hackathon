@@ -16,5 +16,8 @@ frontend/dist/
 exports/
 *.db
 
+# NGO letters uploaded by helper applicants (private, server-side)
+backend/data/helper_letters/
+
 # blind-mode model weights (copied from MyETSI on this laptop; never committed)
 backend/models/
