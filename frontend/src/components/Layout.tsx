@@ -137,7 +137,11 @@ export function Layout() {
             </label>
             <button
               type="button"
-              onClick={() => setBlindMode(!blindMode, blindLang)}
+              onClick={() => {
+                const next = !blindMode
+                setBlindMode(next, blindLang)
+                if (next) setGuideEnabled(true)
+              }}
               aria-pressed={blindMode}
               className="touch-target flex items-center gap-1 rounded-lg bg-white/20 px-3 py-2 text-base font-bold hover:bg-white/30"
             >

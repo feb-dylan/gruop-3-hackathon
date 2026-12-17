@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { setGuideEnabled } from '../accessibility/spokenGuide'
 import { type AnswerLanguage } from '../lib/api'
 import { useApp } from '../state'
 
@@ -46,6 +47,9 @@ export function BlindGate() {
         // applies this visit only
       }
       setBlindMode(true, lang)
+      // Guidance default is read before the gate is answered (and cached), so
+      // turning blind/voice mode on must explicitly enable spoken guidance.
+      setGuideEnabled(true)
     }
     prevFocusRef.current?.focus?.()
   }
