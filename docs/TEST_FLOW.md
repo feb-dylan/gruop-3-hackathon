@@ -53,16 +53,16 @@ Doors:
 - **Tap what sounds familiar** (ရင်းနှီးသကဲ့သို့ ခံစားရသည်များကို နှိပ်ပါ)
 - **Answer a few questions** (မေးခွန်းအနည်းငယ် ဖြေဆိုပါ)
 
-Sample text to paste into the story box (EN):
+Sample text to paste into the story box (EN) — triggers physical + economic + digital + coercive control:
 
 ```
-My husband checks my phone every day, demands my password, and controls all the money. He gets angry when I ask for money for medicine.
+My husband hits me when I argue. He checks my phone every day and demands my password. He takes all my money and I must ask permission to leave the house or talk to my friends.
 ```
 
-Sample text (MY):
+Sample text (MY) — same 4 categories:
 
 ```
-ကျွန်မ၏ ခင်ပွန်းက ဖုန်းကို နေ့တိုင်း စစ်ဆေးပြီး စကားဝှက်ကို တောင်းပါသည်။ ငွေအားလုံးကို ထိန်းချုပ်ပြီး ဆေးဝါးအတွက် ငွေတောင်းလျှင် ဒေါသထွက်ပါသည်။
+ကျွန်မခင်ပွန်းက ငြင်းခုံရင် ရိုက်ပါတယ်။ ဖုန်းကို နေ့တိုင်း စစ်ဆေးပြီး စကားဝှက်တောင်းပါတယ်။ ငွေအားလုံးသိမ်းထားပြီး အိမ်ကထွက်ဖို့ သို့မဟုတ် မိတ်ဆွေတွေနဲ့ စကားပြောဖို့ ခွင့်ပြုချက်တောင်းရပါတယ်။
 ```
 
 ### Tap-what-sounds-familiar cards (17)
