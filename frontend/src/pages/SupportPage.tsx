@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useSearchParams } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 
 import { useAudioRecorder } from '../hooks/useAudioRecorder'
 import {
@@ -21,6 +21,7 @@ import {
   type TriageResult,
 } from '../lib/api'
 import { load, STORAGE_KEYS } from '../lib/storage'
+import { CATEGORY_CASE_FIELDS, COMMON_CASE_FIELDS } from '../lib/caseForms'
 import { fetchSpeechCapabilities, splitForSpeech, synthesizeSpeech, transcribeAudio, unlockAudio } from '../lib/speech'
 
 interface Message {
@@ -214,7 +215,10 @@ export function SupportPage() {
   const [caseSummary, setCaseSummary] = useState('')
   const [caseContact, setCaseContact] = useState('')
   const [caseConsent, setCaseConsent] = useState(false)
-  const [caseSentId, setCaseSentId] = useState<number | null>(null)
+  const [caseReceipt, setCaseReceipt] = useState<{ id: number; ref_code: string; access_code: string } | null>(null)
+  const [caseDetails, setCaseDetails] = useState<Record<string, string | boolean>>({})
+  const [caseConsentPolice, setCaseConsentPolice] = useState(false)
+  const [caseConsentMedical, setCaseConsentMedical] = useState(false)
   const [caseError, setCaseError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -359,6 +363,9 @@ export function SupportPage() {
     const lastUser = [...messages].reverse().find((m) => m.role === 'user')
     setCaseCategory(lastAssistant?.result?.indicators[0] ?? 'general')
     setCaseSummary(lastUser?.text ?? '')
+    setCaseDetails({})
+    setCaseConsentPolice(false)
+    setCaseConsentMedical(false)
     setCaseError(null)
     setShowCaseForm(true)
   }
@@ -371,14 +378,29 @@ export function SupportPage() {
     }
     setCaseError(null)
     try {
+      const details = Object.fromEntries(
+        Object.entries(caseDetails).filter(([, v]) => v !== '' && v !== false),
+      )
       const res = await submitCase({
         category: caseCategory,
         summary: caseSummary.trim(),
         preferred_contact: caseContact.trim(),
         urgency: caseUrgency,
         consent: caseConsent,
+        consent_police: caseConsentPolice,
+        consent_medical: caseConsentMedical,
+        details,
       })
-      setCaseSentId(res.id)
+      const receipt = { id: res.id, ref_code: res.ref_code, access_code: res.access_code }
+      setCaseReceipt(receipt)
+      try {
+        const saved = load<{ id: number; ref_code: string; access_code: string }[]>('hershield.myCases', [])
+        if (!saved.some((s) => s.id === res.id)) {
+          localStorage.setItem('hershield.myCases', JSON.stringify([...saved, receipt]))
+        }
+      } catch {
+        // receipt still shown on screen this visit
+      }
     } catch (err) {
       const code = err instanceof ApiError ? err.code : 'generic'
       setCaseError(
@@ -1090,10 +1112,20 @@ export function SupportPage() {
               >
                 🛡️ {t('cases.sendCase')}
               </button>
-            ) : caseSentId ? (
-              <p role="status" className="text-lg font-bold text-teal-900">
-                ✅ {t('cases.sentOk', { id: caseSentId })}
-              </p>
+            ) : caseReceipt ? (
+              <div role="status" className="text-lg font-bold text-teal-950">
+                <p>✅ {t('cases.sentOk', { id: caseReceipt.id })}</p>
+                <p className="mt-2 text-base">{t('mycase.receiptTitle')}</p>
+                <p className="mt-1 rounded-xl bg-teal-50 p-3 font-mono text-base">
+                  {caseReceipt.ref_code} · {t('mycase.accessCode')}: {caseReceipt.access_code}
+                </p>
+                <Link
+                  to="/my-case"
+                  className="touch-target mt-3 inline-flex items-center rounded-2xl bg-teal-800 px-6 py-3 text-lg font-extrabold text-white hover:bg-teal-900"
+                >
+                  {t('mycase.openBtn')} →
+                </Link>
+              </div>
             ) : (
               <form onSubmit={(e) => void submitCaseForm(e)}>
                 <h2 className="text-xl font-extrabold">🛡️ {t('cases.sendCase')}</h2>
@@ -1128,6 +1160,60 @@ export function SupportPage() {
                     </select>
                   </label>
                 </div>
+                {[...COMMON_CASE_FIELDS, ...(CATEGORY_CASE_FIELDS[caseCategory] ?? [])].map((field) => (
+                  <div key={field.key} className="mt-3">
+                    {field.type === 'checkbox' ? (
+                      <label className="touch-target flex cursor-pointer items-center gap-3 text-lg font-bold">
+                        <input
+                          type="checkbox"
+                          className="h-6 w-6 shrink-0"
+                          checked={caseDetails[field.key] === true}
+                          onChange={(e) =>
+                            setCaseDetails((prev) => ({ ...prev, [field.key]: e.target.checked }))
+                          }
+                        />
+                        {t(field.labelKey)}
+                      </label>
+                    ) : (
+                      <label className="block">
+                        <span className="font-bold">{t(field.labelKey)}</span>
+                        {field.type === 'textarea' ? (
+                          <textarea
+                            value={String(caseDetails[field.key] ?? '')}
+                            onChange={(e) =>
+                              setCaseDetails((prev) => ({ ...prev, [field.key]: e.target.value }))
+                            }
+                            rows={3}
+                            className="mt-1 w-full rounded-xl border-2 border-stone-400 px-3 py-2 text-lg"
+                          />
+                        ) : field.type === 'select' ? (
+                          <select
+                            value={String(caseDetails[field.key] ?? '')}
+                            onChange={(e) =>
+                              setCaseDetails((prev) => ({ ...prev, [field.key]: e.target.value }))
+                            }
+                            className="mt-1 w-full rounded-xl border-2 border-stone-400 px-3 py-2 text-lg"
+                          >
+                            <option value="">—</option>
+                            {(field.options ?? []).map((o) => (
+                              <option key={o.value} value={o.value}>
+                                {t(o.labelKey)}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <input
+                            value={String(caseDetails[field.key] ?? '')}
+                            onChange={(e) =>
+                              setCaseDetails((prev) => ({ ...prev, [field.key]: e.target.value }))
+                            }
+                            className="mt-1 w-full rounded-xl border-2 border-stone-400 px-3 py-2 text-lg"
+                          />
+                        )}
+                      </label>
+                    )}
+                  </div>
+                ))}
                 <label className="mt-3 block">
                   <span className="font-bold">{t('cases.summaryLabel')}</span>
                   <textarea
@@ -1155,6 +1241,24 @@ export function SupportPage() {
                     onChange={(e) => setCaseConsent(e.target.checked)}
                   />
                   {t('cases.consentLabel')}
+                </label>
+                <label className="touch-target mt-2 flex cursor-pointer items-center gap-3 text-lg font-bold">
+                  <input
+                    type="checkbox"
+                    className="h-6 w-6 shrink-0"
+                    checked={caseConsentPolice}
+                    onChange={(e) => setCaseConsentPolice(e.target.checked)}
+                  />
+                  {t('cases.consentPolice')}
+                </label>
+                <label className="touch-target mt-2 flex cursor-pointer items-center gap-3 text-lg font-bold">
+                  <input
+                    type="checkbox"
+                    className="h-6 w-6 shrink-0"
+                    checked={caseConsentMedical}
+                    onChange={(e) => setCaseConsentMedical(e.target.checked)}
+                  />
+                  {t('cases.consentMedical')}
                 </label>
                 {caseError && (
                   <p className="mt-3 rounded-xl bg-red-100 p-3 font-bold text-red-900" role="alert">

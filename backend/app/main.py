@@ -677,6 +677,9 @@ class CaseCreate(BaseModel):
     preferred_contact: str = Field(default="", max_length=120)
     urgency: str = Field(default="normal", pattern="^(normal|urgent)$")
     consent: bool = False
+    consent_police: bool = False
+    consent_medical: bool = False
+    details: dict = Field(default_factory=dict)
 
 
 _case_hits: dict[str, list[float]] = {}
@@ -703,20 +706,44 @@ def create_case(body: CaseCreate, request: Request):
     if not _case_rate_ok(ip):
         return JSONResponse(status_code=429, content={"detail": {"code": "rate_limited"}})
     user, _profile = _session_user(request)
+    details = {
+        str(k)[:40]: (v if isinstance(v, bool) else str(v)[:500])
+        for k, v in list((body.details or {}).items())[:30]
+        if isinstance(v, (str, bool))
+    }
     conn = db.connect()
     try:
+        # Human reference code (HS-XXXXXX) + one-time access code (hashed at rest).
+        for _attempt in range(5):
+            ref = "HS-" + secrets.token_hex(3).upper()
+            exists = conn.execute("SELECT id FROM support_cases WHERE ref_code = ?", (ref,)).fetchone()
+            if not exists:
+                break
+        access_code = secrets.token_urlsafe(18)
         cur = conn.execute(
-            "INSERT INTO support_cases (user_id, category, summary, preferred_contact, urgency) VALUES (?, ?, ?, ?, ?)",
+            "INSERT INTO support_cases (user_id, category, summary, preferred_contact, urgency, status, "
+            "ref_code, access_hash, consent_police, consent_medical, details_json) "
+            "VALUES (?, ?, ?, ?, ?, 'submitted', ?, ?, ?, ?, ?)",
             (
                 user["id"] if user else None,
                 body.category.strip()[:40] or "general",
                 body.summary.strip(),
                 body.preferred_contact.strip()[:120],
                 body.urgency,
+                ref,
+                _token_hash(access_code),
+                1 if body.consent_police else 0,
+                1 if body.consent_medical else 0,
+                json.dumps(details),
             ),
         )
         conn.commit()
-        return {"id": cur.lastrowid, "status": "pending"}
+        return {
+            "id": cur.lastrowid,
+            "ref_code": ref,
+            "access_code": access_code,
+            "status": "submitted",
+        }
     finally:
         conn.close()
 
@@ -736,6 +763,36 @@ def _case_row(conn, case_id: int):
         "SELECT c.*, u.username FROM support_cases c LEFT JOIN users u ON u.id = c.user_id WHERE c.id = ?",
         (case_id,),
     ).fetchone()
+
+
+def _case_detail(conn, case_id: int) -> dict | None:
+    row = _case_row(conn, case_id)
+    if row is None:
+        return None
+    d = dict(row)
+    d.pop("access_hash", None)
+    try:
+        d["details"] = json.loads(d.pop("details_json") or "{}")
+    except (ValueError, TypeError):
+        d["details"] = {}
+    d["packet"] = d.pop("packet_text", "")
+    d["consent_police"] = bool(d.get("consent_police"))
+    d["consent_medical"] = bool(d.get("consent_medical"))
+    msgs = conn.execute(
+        "SELECT id, sender, body, created_at FROM case_messages WHERE case_id = ? ORDER BY id",
+        (case_id,),
+    ).fetchall()
+    d["messages"] = db.rows_to_dicts(msgs)
+    return d
+
+
+def _case_access_ok(request: Request, row) -> bool:
+    user, _profile = _session_user(request)
+    if user is not None and row["user_id"] == user["id"]:
+        return True
+    code = request.headers.get("x-case-access") or ""
+    stored = row["access_hash"] if "access_hash" in row.keys() else ""
+    return bool(code) and bool(stored) and secrets.compare_digest(_token_hash(code), stored)
 
 
 @app.get("/api/admin/cases")
@@ -768,16 +825,18 @@ def admin_case_detail(case_id: int, request: Request):
         return err
     conn = db.connect()
     try:
-        row = _case_row(conn, case_id)
-        if row is None:
+        detail = _case_detail(conn, case_id)
+        if detail is None:
             return JSONResponse(status_code=404, content={"detail": {"code": "case_not_found"}})
-        return dict(row)
+        return detail
     finally:
         conn.close()
 
 
 class CaseUpdate(BaseModel):
-    status: str = Field(pattern="^(pending|reviewed|referred|closed)$")
+    status: str = Field(
+        pattern="^(submitted|reviewing|needs_info|info_provided|packet_ready|pending|reviewed|referred|closed)$"
+    )
     admin_note: str | None = Field(default=None, max_length=1000)
 
 
@@ -801,7 +860,127 @@ def admin_update_case(case_id: int, body: CaseUpdate, request: Request):
         conn.commit()
         if cur.rowcount == 0:
             return JSONResponse(status_code=404, content={"detail": {"code": "case_not_found"}})
-        return dict(_case_row(conn, case_id))
+        return _case_detail(conn, case_id)
+    finally:
+        conn.close()
+
+
+@app.get("/api/cases/mine")
+def my_cases(request: Request):
+    user, _profile = _session_user(request)
+    if user is None:
+        return _unauthorized()
+    conn = db.connect()
+    try:
+        rows = conn.execute(
+            "SELECT c.*, u.username FROM support_cases c LEFT JOIN users u ON u.id = c.user_id "
+            "WHERE c.user_id = ? ORDER BY c.id DESC",
+            (user["id"],),
+        ).fetchall()
+        out = []
+        for row in rows:
+            d = dict(row)
+            d.pop("access_hash", None)
+            try:
+                d["details"] = json.loads(d.pop("details_json") or "{}")
+            except (ValueError, TypeError):
+                d["details"] = {}
+            d["packet"] = d.pop("packet_text", "")
+            out.append(d)
+        return out
+    finally:
+        conn.close()
+
+
+@app.get("/api/cases/{case_id}")
+def survivor_case_detail(case_id: int, request: Request):
+    conn = db.connect()
+    try:
+        row = _case_row(conn, case_id)
+        if row is None:
+            return JSONResponse(status_code=404, content={"detail": {"code": "case_not_found"}})
+        if not _case_access_ok(request, row):
+            return JSONResponse(status_code=403, content={"detail": {"code": "case_access_denied"}})
+        return _case_detail(conn, case_id)
+    finally:
+        conn.close()
+
+
+class CaseMessageCreate(BaseModel):
+    body: str = Field(min_length=1, max_length=2000)
+
+
+@app.post("/api/cases/{case_id}/messages")
+def survivor_reply(case_id: int, body: CaseMessageCreate, request: Request):
+    conn = db.connect()
+    try:
+        row = _case_row(conn, case_id)
+        if row is None:
+            return JSONResponse(status_code=404, content={"detail": {"code": "case_not_found"}})
+        if not _case_access_ok(request, row):
+            return JSONResponse(status_code=403, content={"detail": {"code": "case_access_denied"}})
+        conn.execute(
+            "INSERT INTO case_messages (case_id, sender, body) VALUES (?, 'survivor', ?)",
+            (case_id, body.body.strip()),
+        )
+        if row["status"] == "needs_info":
+            conn.execute(
+                "UPDATE support_cases SET status = 'info_provided', updated_at = datetime('now') WHERE id = ?",
+                (case_id,),
+            )
+        conn.commit()
+        return _case_detail(conn, case_id)
+    finally:
+        conn.close()
+
+
+@app.post("/api/admin/cases/{case_id}/messages")
+def helper_reply(case_id: int, body: CaseMessageCreate, request: Request):
+    _admin, err = _require_admin(request)
+    if err:
+        return err
+    conn = db.connect()
+    try:
+        row = _case_row(conn, case_id)
+        if row is None:
+            return JSONResponse(status_code=404, content={"detail": {"code": "case_not_found"}})
+        conn.execute(
+            "INSERT INTO case_messages (case_id, sender, body) VALUES (?, 'helper', ?)",
+            (case_id, body.body.strip()),
+        )
+        if row["status"] not in ("closed", "referred"):
+            conn.execute(
+                "UPDATE support_cases SET status = 'needs_info', updated_at = datetime('now') WHERE id = ?",
+                (case_id,),
+            )
+        conn.commit()
+        return _case_detail(conn, case_id)
+    finally:
+        conn.close()
+
+
+@app.post("/api/admin/cases/{case_id}/packet")
+def prepare_packet(case_id: int, request: Request):
+    _admin, err = _require_admin(request)
+    if err:
+        return err
+    conn = db.connect()
+    try:
+        detail = _case_detail(conn, case_id)
+        if detail is None:
+            return JSONResponse(status_code=404, content={"detail": {"code": "case_not_found"}})
+        from app.knowledge import search_knowledge
+        from app.packet import build_packet
+
+        lang = "my" if any("\u1000" <= c <= "\u109f" for c in detail["summary"]) else "en"
+        related = search_knowledge(detail["summary"], lang, limit=3, conn=conn)
+        packet = build_packet(detail, detail.get("details", {}), detail.get("messages", []), related)
+        conn.execute(
+            "UPDATE support_cases SET packet_text = ?, status = 'packet_ready', updated_at = datetime('now') WHERE id = ?",
+            (packet, case_id),
+        )
+        conn.commit()
+        return {"packet": packet, "case": _case_detail(conn, case_id)}
     finally:
         conn.close()
 

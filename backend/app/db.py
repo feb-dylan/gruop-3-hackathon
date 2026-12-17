@@ -82,10 +82,23 @@ CREATE TABLE IF NOT EXISTS support_cases (
     summary TEXT NOT NULL,
     preferred_contact TEXT NOT NULL DEFAULT '',
     urgency TEXT NOT NULL DEFAULT 'normal',
-    status TEXT NOT NULL DEFAULT 'pending',
+    status TEXT NOT NULL DEFAULT 'submitted',
     admin_note TEXT NOT NULL DEFAULT '',
+    ref_code TEXT NOT NULL DEFAULT '',
+    access_hash TEXT NOT NULL DEFAULT '',
+    consent_police INTEGER NOT NULL DEFAULT 0,
+    consent_medical INTEGER NOT NULL DEFAULT 0,
+    details_json TEXT NOT NULL DEFAULT '{}',
+    packet_text TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS case_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    case_id INTEGER NOT NULL REFERENCES support_cases(id) ON DELETE CASCADE,
+    sender TEXT NOT NULL,
+    body TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE TABLE IF NOT EXISTS knowledge_sources (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -121,6 +134,22 @@ def init_db() -> None:
             if "role" not in columns:
                 conn.execute("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'user'")
                 conn.commit()
+            # Migration: support_cases v3 columns (per-abuse details, consents,
+            # reference/access codes, police packet) + status lifecycle rename.
+            case_cols = {r[1] for r in conn.execute("PRAGMA table_info(support_cases)").fetchall()}
+            for col, ddl in {
+                "ref_code": "ALTER TABLE support_cases ADD COLUMN ref_code TEXT NOT NULL DEFAULT ''",
+                "access_hash": "ALTER TABLE support_cases ADD COLUMN access_hash TEXT NOT NULL DEFAULT ''",
+                "consent_police": "ALTER TABLE support_cases ADD COLUMN consent_police INTEGER NOT NULL DEFAULT 0",
+                "consent_medical": "ALTER TABLE support_cases ADD COLUMN consent_medical INTEGER NOT NULL DEFAULT 0",
+                "details_json": "ALTER TABLE support_cases ADD COLUMN details_json TEXT NOT NULL DEFAULT '{}'",
+                "packet_text": "ALTER TABLE support_cases ADD COLUMN packet_text TEXT NOT NULL DEFAULT ''",
+            }.items():
+                if col not in case_cols:
+                    conn.execute(ddl)
+            conn.execute("UPDATE support_cases SET status = 'submitted' WHERE status = 'pending'")
+            conn.execute("UPDATE support_cases SET status = 'reviewing' WHERE status = 'reviewed'")
+            conn.commit()
             # Demo seed documents were removed from the codebase (2026-12-17):
             # purge any already seeded in existing local databases.
             conn.execute("DELETE FROM legal_documents WHERE demo = 1")

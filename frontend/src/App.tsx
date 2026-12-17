@@ -8,6 +8,7 @@ import { HelpPage } from './pages/HelpPage'
 import { JournalPage } from './pages/JournalPage'
 import { LandingPage } from './pages/LandingPage'
 import { LoginPage } from './pages/LoginPage'
+import { MyCasePage } from './pages/MyCasePage'
 import { ProfilePage } from './pages/ProfilePage'
 import { RegisterPage } from './pages/RegisterPage'
 import { RightsPage } from './pages/RightsPage'
@@ -32,6 +33,7 @@ export default function App() {
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/admin" element={<AdminPage />} />
+          <Route path="/my-case" element={<MyCasePage />} />
         </Route>
       </Routes>
     </AppProvider>

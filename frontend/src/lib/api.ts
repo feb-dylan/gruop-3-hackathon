@@ -118,8 +118,24 @@ export interface SupportCase {
   urgency: string
   status: string
   admin_note: string
+  ref_code: string
+  consent_police: boolean
+  consent_medical: boolean
   created_at: string
   updated_at: string
+}
+
+export interface CaseMessage {
+  id: number
+  sender: string
+  body: string
+  created_at: string
+}
+
+export interface CaseDetail extends SupportCase {
+  details: Record<string, string | boolean>
+  packet: string
+  messages: CaseMessage[]
 }
 
 export interface Profile {
@@ -156,17 +172,20 @@ async function parseError(response: Response): Promise<never> {
   throw new ApiError(code)
 }
 
-async function getJson<T>(path: string): Promise<T> {
-  const response = await fetch(path, { credentials: 'include' })
+async function getJson<T>(path: string, headers?: Record<string, string>): Promise<T> {
+  const response = await fetch(path, { credentials: 'include', headers })
   if (!response.ok) return parseError(response)
   return (await response.json()) as T
 }
 
-async function sendJson<T>(method: string, path: string, body: unknown): Promise<T> {
+async function sendJson<T>(method: string, path: string, body: unknown, accessCode?: string): Promise<T> {
   const response = await fetch(path, {
     method,
     credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(accessCode ? { 'X-Case-Access': accessCode } : {}),
+    },
     body: JSON.stringify(body),
   })
   if (!response.ok) return parseError(response)
@@ -260,7 +279,10 @@ export function submitCase(body: {
   preferred_contact?: string
   urgency: string
   consent: boolean
-}): Promise<{ id: number; status: string }> {
+  consent_police?: boolean
+  consent_medical?: boolean
+  details?: Record<string, string | boolean>
+}): Promise<{ id: number; ref_code: string; access_code: string; status: string }> {
   return sendJson('POST', '/api/cases', body)
 }
 
@@ -268,15 +290,35 @@ export function fetchAdminCases(status = ''): Promise<SupportCase[]> {
   return getJson(`/api/admin/cases${status ? `?status=${status}` : ''}`)
 }
 
-export function fetchAdminCase(id: number): Promise<SupportCase> {
+export function fetchAdminCase(id: number): Promise<CaseDetail> {
   return getJson(`/api/admin/cases/${id}`)
 }
 
 export function updateAdminCase(
   id: number,
   body: { status: string; admin_note?: string },
-): Promise<SupportCase> {
+): Promise<CaseDetail> {
   return sendJson('PATCH', `/api/admin/cases/${id}`, body)
+}
+
+export function fetchMyCases(): Promise<CaseDetail[]> {
+  return getJson('/api/cases/mine')
+}
+
+export function fetchCaseByAccess(id: number, accessCode: string): Promise<CaseDetail> {
+  return getJson(`/api/cases/${id}`, { 'X-Case-Access': accessCode })
+}
+
+export function replyToCase(id: number, body: string, accessCode?: string): Promise<CaseDetail> {
+  return sendJson('POST', `/api/cases/${id}/messages`, { body }, accessCode)
+}
+
+export function helperReply(id: number, body: string): Promise<CaseDetail> {
+  return sendJson('POST', `/api/admin/cases/${id}/messages`, { body })
+}
+
+export function preparePacket(id: number): Promise<{ packet: string; case: CaseDetail }> {
+  return sendJson('POST', `/api/admin/cases/${id}/packet`, {})
 }
 
 /** Current answer language from i18n (shared with the UI language in this prototype). */

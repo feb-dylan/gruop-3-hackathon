@@ -68,11 +68,15 @@ in Burmese or English.
    `backend/models/`). Nothing auto-plays. There is no arrival gate and no
    keyboard-focus spoken guidance — Tab/Enter work natively for keyboard
    and screen-reader users.
-10. **Police/admin dashboard** — optional `admin` role (seeded from
-    `ADMIN_USERNAME`/`ADMIN_PASSWORD` in `backend/.env`). Women can
-    explicitly send a case from AI Support (consent-gated; chat/journals
-    are never shared); the dashboard lists cases with status workflow
-    (pending → reviewed → referred → closed) and notes.
+10. **Support Desk (helper) + police referral** — optional `admin` role
+    (seeded from `ADMIN_USERNAME`/`ADMIN_PASSWORD` in `backend/.env`). The
+    admin is a helper/case worker, not police: women explicitly send a
+    per-abuse case from AI Support (granular consent; chat/journals are
+    never shared), the helper messages her in the case thread, prepares a
+    police referral packet (exportable), and tracks status (submitted →
+    reviewing → needs-info → info-provided → packet-ready → referred →
+    closed). Survivors follow their case at **My Case** (login or
+    reference + access code). See `docs/CASE_FLOW.md`.
 
 ## Run locally
 

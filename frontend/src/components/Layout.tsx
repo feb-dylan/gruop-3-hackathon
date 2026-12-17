@@ -12,6 +12,7 @@ const NAV = [
   { to: '/digital-safety', key: 'nav.digitalSafety' },
   { to: '/rights', key: 'nav.rights' },
   { to: '/journal', key: 'nav.journal' },
+  { to: '/my-case', key: 'mycase.nav' },
   { to: '/help', key: 'nav.help' },
 ] as const
 

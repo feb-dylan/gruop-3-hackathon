@@ -57,14 +57,14 @@ def test_guest_case_requires_consent_then_admin_flow():
 
     detail = officer2.get(f"/api/admin/cases/{case_id}").json()
     assert detail["urgency"] == "urgent"
-    assert detail["status"] == "pending"
+    assert detail["status"] == "submitted"
 
     updated = officer2.patch(
         f"/api/admin/cases/{case_id}",
-        json={"status": "reviewed", "admin_note": "Called the number provided."},
+        json={"status": "reviewing", "admin_note": "Called the number provided."},
     )
     assert updated.status_code == 200
-    assert updated.json()["status"] == "reviewed"
+    assert updated.json()["status"] == "reviewing"
     assert updated.json()["admin_note"] == "Called the number provided."
 
     assert officer2.get("/api/admin/cases/999999").status_code == 404
