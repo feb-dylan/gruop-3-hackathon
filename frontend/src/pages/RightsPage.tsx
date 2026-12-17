@@ -1,21 +1,51 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router'
 
-import { searchLegal, type LegalHit } from '../lib/api'
+import {
+  fetchLegalCategories,
+  fetchLegalDocument,
+  fetchScenarios,
+  searchLegal,
+  type LegalDocDetail,
+  type LegalDocSummary,
+  type Scenario,
+} from '../lib/api'
+
+const JURISDICTIONS = [
+  { value: '', key: 'rights2.allJurisdictions' },
+  { value: 'Myanmar', key: 'rights2.myanmarOnly' },
+  { value: 'Global', key: 'rights2.globalOnly' },
+] as const
 
 export function RightsPage() {
-  const { t } = useTranslation()
-  const [query, setQuery] = useState('')
-  const [hits, setHits] = useState<LegalHit[] | null>(null)
+  const { t, i18n } = useTranslation()
+  const [params] = useSearchParams()
+  const isEn = i18n.language === 'en'
+  const [query, setQuery] = useState(params.get('q') ?? '')
+  const [jurisdiction, setJurisdiction] = useState('')
+  const [category, setCategory] = useState('')
+  const [categories, setCategories] = useState<string[]>([])
+  const [hits, setHits] = useState<LegalDocSummary[] | null>(null)
+  const [details, setDetails] = useState<Record<string, LegalDocDetail>>({})
+  const [scenarios, setScenarios] = useState<Scenario[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
 
-  async function onSearch(event: FormEvent) {
-    event.preventDefault()
+  useEffect(() => {
+    fetchLegalCategories()
+      .then((rows) => setCategories([...new Set(rows.map((r) => r.category))].sort()))
+      .catch(() => setCategories([]))
+    fetchScenarios()
+      .then(setScenarios)
+      .catch(() => setScenarios([]))
+  }, [])
+
+  async function runSearch(q: string, jur: string, cat: string) {
     setBusy(true)
     setError(false)
     try {
-      setHits(await searchLegal(query))
+      setHits(await searchLegal(q, jur, cat))
     } catch {
       setError(true)
       setHits(null)
@@ -23,6 +53,40 @@ export function RightsPage() {
       setBusy(false)
     }
   }
+
+  // Initial search (also when arriving from the Home search bar with ?q=).
+  useEffect(() => {
+    const initial = params.get('q') ?? ''
+    void runSearch(initial, '', '')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  function onSearch(event: FormEvent) {
+    event.preventDefault()
+    void runSearch(query, jurisdiction, category)
+  }
+
+  async function toggleDetail(id: string) {
+    if (details[id]) {
+      setDetails((prev) => {
+        const next = { ...prev }
+        delete next[id]
+        return next
+      })
+      return
+    }
+    try {
+      const detail = await fetchLegalDocument(id)
+      setDetails((prev) => ({ ...prev, [id]: detail }))
+    } catch {
+      setError(true)
+    }
+  }
+
+  const title = (doc: LegalDocSummary) => (isEn ? doc.title_en : doc.title_my)
+  const summary = (doc: LegalDocSummary) => (isEn ? doc.summary_en : doc.summary_my)
+  const body = (doc: LegalDocDetail) => (isEn ? doc.body_en : doc.body_my)
+  const categoryLabel = (cat: string) => t(`rights2.cat_${cat}`, { defaultValue: cat })
 
   return (
     <div>
@@ -33,24 +97,57 @@ export function RightsPage() {
         ⚠️ {t('rights.disclaimer')}
       </p>
 
-      <form onSubmit={onSearch} className="mt-4 flex flex-wrap gap-2">
-        <label htmlFor="legal-q" className="w-full font-bold">
+      <form onSubmit={onSearch} className="mt-4 rounded-2xl bg-white p-4 shadow">
+        <label htmlFor="legal-q" className="font-bold">
           {t('rights.searchLabel')}
         </label>
-        <input
-          id="legal-q"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t('rights.searchPlaceholder')}
-          className="min-h-[3rem] flex-1 rounded-2xl border-2 border-stone-400 bg-white px-4 py-3 text-lg"
-        />
-        <button
-          type="submit"
-          disabled={busy || !query.trim()}
-          className="touch-target rounded-2xl bg-teal-800 px-6 py-3 text-lg font-extrabold text-white hover:bg-teal-900 disabled:opacity-50"
-        >
-          {t('rights.search')}
-        </button>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <input
+            id="legal-q"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t('rights.searchPlaceholder')}
+            className="min-h-[3rem] flex-1 rounded-2xl border-2 border-stone-400 px-4 py-3 text-lg"
+          />
+          <button
+            type="submit"
+            disabled={busy}
+            className="touch-target rounded-2xl bg-teal-800 px-6 py-3 text-lg font-extrabold text-white hover:bg-teal-900 disabled:opacity-50"
+          >
+            {t('rights.search')}
+          </button>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-3">
+          <label className="flex items-center gap-2 font-bold">
+            {t('rights2.jurisdiction')}
+            <select
+              value={jurisdiction}
+              onChange={(e) => setJurisdiction(e.target.value)}
+              className="touch-target rounded-xl border-2 border-stone-400 px-3 py-1 text-base"
+            >
+              {JURISDICTIONS.map((j) => (
+                <option key={j.value} value={j.value}>
+                  {t(j.key)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex items-center gap-2 font-bold">
+            {t('rights2.category')}
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              className="touch-target rounded-xl border-2 border-stone-400 px-3 py-1 text-base"
+            >
+              <option value="">{t('rights2.allCategories')}</option>
+              {categories.map((c) => (
+                <option key={c} value={c}>
+                  {categoryLabel(c)}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
       </form>
 
       {busy && <p className="mt-4 font-bold">{t('support.thinking')}</p>}
@@ -64,20 +161,87 @@ export function RightsPage() {
       )}
 
       <ul className="mt-4 space-y-3">
-        {(hits ?? []).map((hit, i) => (
-          <li key={i} className="rounded-2xl bg-white p-5 shadow">
-            <p className="flex flex-wrap items-center gap-2 font-bold">
-              {hit.source}
-              {hit.demo && (
+        {(hits ?? []).map((hit) => {
+          const detail = details[hit.id]
+          return (
+            <li key={hit.id} className="rounded-2xl bg-white p-5 shadow">
+              <p className="flex flex-wrap items-center gap-2">
+                <strong className="text-lg">{title(hit)}</strong>
+                {hit.demo && (
+                  <span className="rounded-full bg-amber-300 px-2 py-0.5 text-sm font-extrabold text-amber-950">
+                    {t('rights.demoBadge')}
+                  </span>
+                )}
+                {!hit.demo && !hit.verified && (
+                  <span className="rounded-full bg-sky-100 px-2 py-0.5 text-sm font-extrabold text-sky-950">
+                    {t('rights2.unverifiedBadge')}
+                  </span>
+                )}
+              </p>
+              <p className="mt-1 text-base font-bold text-teal-900">
+                {hit.jurisdiction}
+                {hit.year ? ` · ${hit.year}` : ''} · {categoryLabel(hit.category)}
+              </p>
+              <p className="mt-2 text-lg">{summary(hit)}</p>
+              {detail && <p className="mt-2 text-lg">{body(detail)}</p>}
+              <p className="mt-2 text-base">
+                {t('rights2.source')}: {hit.source_name}
+                {hit.source_url && (
+                  <>
+                    {' · '}
+                    <a
+                      href={hit.source_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-bold text-teal-900 underline"
+                    >
+                      {hit.source_url}
+                    </a>
+                  </>
+                )}
+              </p>
+              <button
+                type="button"
+                onClick={() => void toggleDetail(hit.id)}
+                aria-expanded={Boolean(detail)}
+                className="touch-target mt-2 rounded-xl bg-teal-700 px-4 py-2 font-bold text-white hover:bg-teal-800"
+              >
+                {detail ? t('rights2.showLess') : t('rights2.readMore')}
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+
+      <section className="mt-10" aria-labelledby="scenarios-heading">
+        <h2 id="scenarios-heading" className="text-2xl font-bold">
+          {t('rights2.scenariosTitle')}
+        </h2>
+        <p className="mt-1 text-base">{t('rights2.scenariosIntro')}</p>
+        <ul className="mt-4 space-y-3">
+          {scenarios.map((s) => (
+            <li key={s.id} className="rounded-2xl bg-white p-5 shadow">
+              <p className="flex flex-wrap items-center gap-2">
+                <strong className="text-lg">{isEn ? s.title_en : s.title_my}</strong>
+                <span className="rounded-full bg-rose-100 px-2 py-0.5 text-sm font-bold text-rose-900">
+                  {t(`indicators.${s.category}`, { defaultValue: s.category })}
+                </span>
                 <span className="rounded-full bg-amber-300 px-2 py-0.5 text-sm font-extrabold text-amber-950">
                   {t('rights.demoBadge')}
                 </span>
-              )}
-            </p>
-            <p className="mt-2 text-lg">{hit.excerpt}</p>
-          </li>
-        ))}
-      </ul>
+              </p>
+              <p className="mt-2 text-lg">{isEn ? s.summary_en : s.summary_my}</p>
+              <details className="mt-2">
+                <summary className="touch-target cursor-pointer font-bold text-teal-900">
+                  {t('rights2.readMore')}
+                </summary>
+                <p className="mt-2 text-lg">{isEn ? s.next_steps_en : s.next_steps_my}</p>
+                <p className="mt-2 text-sm text-stone-600">{s.source_name}</p>
+              </details>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <section className="mt-8" aria-labelledby="faq-heading">
         <h2 id="faq-heading" className="text-2xl font-bold">

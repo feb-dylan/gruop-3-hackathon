@@ -6,6 +6,9 @@ import { DigitalSafetyPage } from './pages/DigitalSafetyPage'
 import { HelpPage } from './pages/HelpPage'
 import { JournalPage } from './pages/JournalPage'
 import { LandingPage } from './pages/LandingPage'
+import { LoginPage } from './pages/LoginPage'
+import { ProfilePage } from './pages/ProfilePage'
+import { RegisterPage } from './pages/RegisterPage'
 import { RightsPage } from './pages/RightsPage'
 import { SafetyPlanPage } from './pages/SafetyPlanPage'
 import { SupportPage } from './pages/SupportPage'
@@ -24,6 +27,9 @@ export default function App() {
           <Route path="/rights" element={<RightsPage />} />
           <Route path="/journal" element={<JournalPage />} />
           <Route path="/help" element={<HelpPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
         </Route>
       </Routes>
     </AppProvider>

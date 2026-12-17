@@ -8,10 +8,49 @@ export interface ChatResult {
   demo: boolean
 }
 
-export interface LegalHit {
-  source: string
-  excerpt: string
+export interface QuizData {
+  language: AnswerLanguage
+  categories: string[]
+  questions: Record<string, string[]>
+}
+
+export interface AssessResult {
+  indicators: string[]
+  next_steps: string[]
+}
+
+export interface LegalDocSummary {
+  id: string
+  title_en: string
+  title_my: string
+  jurisdiction: string
+  category: string
+  year: number | null
+  source_name: string
+  source_url: string
+  summary_en: string
+  summary_my: string
+  verified: boolean
   demo: boolean
+  score?: number
+}
+
+export interface LegalDocDetail extends LegalDocSummary {
+  body_en: string
+  body_my: string
+}
+
+export interface Scenario {
+  id: string
+  title_en: string
+  title_my: string
+  category: string
+  summary_en: string
+  summary_my: string
+  next_steps_en: string
+  next_steps_my: string
+  source_name: string
+  illustrative: number
 }
 
 export interface Organisation {
@@ -31,28 +70,124 @@ export interface HelpData {
   organisations: Organisation[]
 }
 
+export interface AppUser {
+  id: number
+  username: string
+  display_name: string
+}
+
+export interface Profile {
+  language: AnswerLanguage
+  region: string
+  situation_category: string
+  trusted_contact_name: string
+  trusted_contact_phone: string
+  discreet_default: boolean
+  completed: boolean
+}
+
+export interface AuthResult {
+  user: AppUser
+  profile: Profile
+}
+
+export class ApiError extends Error {
+  code: string
+  constructor(code: string) {
+    super(code)
+    this.code = code
+  }
+}
+
+async function parseError(response: Response): Promise<never> {
+  let code = 'generic'
+  try {
+    const body = (await response.json()) as { detail?: { code?: string } }
+    if (body?.detail?.code) code = body.detail.code
+  } catch {
+    // non-JSON error body
+  }
+  throw new ApiError(code)
+}
+
 async function getJson<T>(path: string): Promise<T> {
-  const response = await fetch(path)
-  if (!response.ok) throw new Error(`Request failed: ${response.status}`)
+  const response = await fetch(path, { credentials: 'include' })
+  if (!response.ok) return parseError(response)
+  return (await response.json()) as T
+}
+
+async function sendJson<T>(method: string, path: string, body: unknown): Promise<T> {
+  const response = await fetch(path, {
+    method,
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!response.ok) return parseError(response)
   return (await response.json()) as T
 }
 
 export async function sendSupportChat(text: string, language: AnswerLanguage): Promise<ChatResult> {
-  const response = await fetch('/api/support/chat', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text, language }),
-  })
-  if (!response.ok) throw new Error(`Request failed: ${response.status}`)
-  return (await response.json()) as ChatResult
+  return sendJson<ChatResult>('POST', '/api/support/chat', { text, language })
 }
 
-export function searchLegal(q: string): Promise<LegalHit[]> {
-  return getJson<LegalHit[]>(`/api/legal/search?q=${encodeURIComponent(q)}`)
+export function fetchQuiz(language: AnswerLanguage): Promise<QuizData> {
+  return getJson<QuizData>(`/api/support/quiz?language=${language}`)
+}
+
+export function assessQuiz(category: string, answers: string[]): Promise<AssessResult> {
+  return sendJson<AssessResult>('POST', '/api/support/assess', { category, answers })
+}
+
+export function searchLegal(
+  q: string,
+  jurisdiction = '',
+  category = '',
+): Promise<LegalDocSummary[]> {
+  const params = new URLSearchParams({ q })
+  if (jurisdiction) params.set('jurisdiction', jurisdiction)
+  if (category) params.set('category', category)
+  return getJson<LegalDocSummary[]>(`/api/legal/search?${params.toString()}`)
+}
+
+export function fetchLegalDocument(id: string): Promise<LegalDocDetail> {
+  return getJson<LegalDocDetail>(`/api/legal/documents/${encodeURIComponent(id)}`)
+}
+
+export function fetchLegalCategories(): Promise<{ category: string; jurisdiction: string; n: number }[]> {
+  return getJson('/api/legal/categories')
+}
+
+export function fetchScenarios(): Promise<Scenario[]> {
+  return getJson<Scenario[]>('/api/scenarios')
 }
 
 export function fetchHelp(): Promise<HelpData> {
   return getJson<HelpData>('/api/help')
+}
+
+export function register(username: string, password: string, displayName: string): Promise<AuthResult> {
+  return sendJson<AuthResult>('POST', '/api/auth/register', {
+    username,
+    password,
+    display_name: displayName,
+  })
+}
+
+export function login(username: string, password: string): Promise<AuthResult> {
+  return sendJson<AuthResult>('POST', '/api/auth/login', { username, password })
+}
+
+export async function logout(): Promise<void> {
+  await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' })
+}
+
+export function fetchMe(): Promise<AuthResult> {
+  return getJson<AuthResult>('/api/auth/me')
+}
+
+export function updateProfile(profile: Partial<Profile> & { display_name?: string }): Promise<AuthResult> {
+  return sendJson<AuthResult>('PUT', '/api/profiles/me', profile)
 }
 
 /** Current answer language from i18n (shared with the UI language in this prototype). */

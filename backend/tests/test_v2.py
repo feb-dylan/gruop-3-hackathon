@@ -1,0 +1,86 @@
+import uuid
+
+from fastapi.testclient import TestClient
+
+from app.main import app
+
+client = TestClient(app)
+
+
+def test_legal_search_finds_constitution_and_draft_is_flagged():
+    response = client.get("/api/legal/search", params={"q": "Constitution equality"})
+    assert response.status_code == 200
+    titles = [h["title_en"] for h in response.json()]
+    assert any("Constitution" in t for t in titles)
+
+    response = client.get("/api/legal/search", params={"category": "draft_law"})
+    docs = response.json()
+    assert docs and docs[0]["category"] == "draft_law"
+    assert "DRAFT" in docs[0]["title_en"]
+
+
+def test_legal_categories_and_document_detail():
+    cats = client.get("/api/legal/categories").json()
+    assert any(c["jurisdiction"] == "Myanmar" for c in cats)
+    doc = client.get("/api/legal/documents/my-penal-code-1860").json()
+    assert doc["jurisdiction"] == "Myanmar"
+    assert doc["source_url"]
+    assert doc["verified"] is False  # pending team verification, honestly flagged
+
+
+def test_scenarios_are_illustrative():
+    scenarios = client.get("/api/scenarios").json()
+    assert len(scenarios) >= 5
+    assert all(s["illustrative"] == 1 for s in scenarios)
+
+
+def test_quiz_categories_questions_and_assess():
+    quiz = client.get("/api/support/quiz", params={"language": "my"}).json()
+    assert quiz["language"] == "my"
+    assert len(quiz["categories"]) == 6
+    assert all(len(v) == 3 for v in quiz["questions"].values())
+
+    result = client.post(
+        "/api/support/assess", json={"category": "digital", "answers": ["yes", "no", "unsure"]}
+    ).json()
+    assert result["indicators"] == ["digital"]
+    assert "digital-safety" in result["next_steps"]
+
+    result = client.post(
+        "/api/support/assess", json={"category": "physical", "answers": ["no", "no", "unsure"]}
+    ).json()
+    assert result["indicators"] == []
+
+
+def test_auth_register_profile_login_logout():
+    username = f"user_{uuid.uuid4().hex[:8]}"
+    r = client.post("/api/auth/register", json={"username": username, "password": "correct-horse-1"})
+    assert r.status_code == 201
+    assert r.json()["user"]["username"] == username
+    assert r.json()["profile"]["completed"] is False
+
+    me = client.get("/api/auth/me")
+    assert me.status_code == 200
+
+    r = client.put(
+        "/api/profiles/me",
+        json={"language": "en", "region": "Yangon", "situation_category": "digital", "completed": True},
+    )
+    assert r.status_code == 200
+    assert r.json()["profile"]["completed"] is True
+    assert r.json()["profile"]["language"] == "en"
+
+    dup = client.post("/api/auth/register", json={"username": username, "password": "correct-horse-1"})
+    assert dup.status_code == 409
+
+    weak = client.post("/api/auth/register", json={"username": "weakuser1", "password": "short"})
+    assert weak.status_code == 422
+
+    bad = client.post("/api/auth/login", json={"username": username, "password": "wrong-password"})
+    assert bad.status_code == 401
+
+    ok = client.post("/api/auth/login", json={"username": username, "password": "correct-horse-1"})
+    assert ok.status_code == 200
+
+    client.post("/api/auth/logout")
+    assert client.get("/api/auth/me").status_code == 401

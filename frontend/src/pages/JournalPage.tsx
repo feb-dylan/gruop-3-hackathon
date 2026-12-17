@@ -1,6 +1,15 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import {
+  addAttachment,
+  clearAllAttachments,
+  clearEntryAttachments,
+  deleteAttachment,
+  listAttachments,
+  MAX_ATTACHMENT_BYTES,
+  type Attachment,
+} from '../lib/mediaDb'
 import { load, save, STORAGE_KEYS } from '../lib/storage'
 
 interface Entry {
@@ -31,12 +40,38 @@ function download(filename: string, text: string) {
 export function JournalPage() {
   const { t, i18n } = useTranslation()
   const [entries, setEntries] = useState<Entry[]>(() => load(STORAGE_KEYS.journal, []))
+  const [attachments, setAttachments] = useState<Attachment[]>([])
+  const [mediaError, setMediaError] = useState<string | null>(null)
   const [date, setDate] = useState(today)
   const [title, setTitle] = useState('')
   const [category, setCategory] = useState<string>('general')
   const [description, setDescription] = useState('')
 
   useEffect(() => save(STORAGE_KEYS.journal, entries), [entries])
+
+  async function refreshAttachments() {
+    try {
+      setAttachments(await listAttachments())
+    } catch {
+      setAttachments([])
+    }
+  }
+
+  useEffect(() => {
+    void refreshAttachments()
+  }, [])
+
+  // Object URLs for media previews (revoked when the list changes/unmounts).
+  const mediaUrls = useMemo(() => {
+    const map: Record<string, string> = {}
+    for (const a of attachments) map[a.id] = URL.createObjectURL(a.blob)
+    return map
+  }, [attachments])
+  useEffect(() => {
+    return () => {
+      for (const url of Object.values(mediaUrls)) URL.revokeObjectURL(url)
+    }
+  }, [mediaUrls])
 
   function addEntry(event: FormEvent) {
     event.preventDefault()
@@ -47,6 +82,34 @@ export function JournalPage() {
     ])
     setTitle('')
     setDescription('')
+  }
+
+  async function onAttach(entryId: string, files: FileList | null) {
+    if (!files || files.length === 0) return
+    setMediaError(null)
+    for (const file of Array.from(files)) {
+      if (file.size > MAX_ATTACHMENT_BYTES) {
+        setMediaError(t('journalMedia.fileTooBig'))
+        continue
+      }
+      try {
+        await addAttachment(entryId, file)
+      } catch {
+        setMediaError(t('journalMedia.storageFull'))
+      }
+    }
+    await refreshAttachments()
+  }
+
+  async function removeEntry(entry: Entry) {
+    setEntries((prev) => prev.filter((x) => x.id !== entry.id))
+    await clearEntryAttachments(entry.id)
+    await refreshAttachments()
+  }
+
+  async function removeMedia(id: string) {
+    await deleteAttachment(id)
+    await refreshAttachments()
   }
 
   function loadSample() {
@@ -64,17 +127,30 @@ export function JournalPage() {
   }
 
   function exportAll() {
-    const lines = entries.map(
-      (e) =>
-        `## ${e.date} — ${e.title || t('journal.catGeneral')}\n\nCategory: ${e.category}\n\n${e.description}\n`,
+    const lines = entries.map((e) => {
+      const names = attachments.filter((a) => a.entryId === e.id).map((a) => a.name)
+      const mediaLine = names.length > 0 ? `\nAttachments (on device only, not included): ${names.join(', ')}\n` : ''
+      return `## ${e.date} — ${e.title || t('journal.catGeneral')}\n\nCategory: ${e.category}\n\n${e.description}\n${mediaLine}`
+    })
+    download(
+      'hershield-journal.md',
+      `# HerShield Journal Export\n\nExported ${today()} (language: ${i18n.language})\n\n${lines.join('\n---\n\n')}`,
     )
-    download('hershield-journal.md', `# HerShield Journal Export\n\nExported ${today()} (language: ${i18n.language})\n\n${lines.join('\n---\n\n')}`)
   }
+
+  async function clearAll() {
+    setEntries([])
+    await clearAllAttachments()
+    await refreshAttachments()
+  }
+
+  const mediaFor = (entryId: string) => attachments.filter((a) => a.entryId === entryId)
 
   return (
     <div>
       <h1 className="text-3xl font-extrabold">{t('journal.title')}</h1>
       <p className="mt-2 max-w-3xl text-lg">{t('journal.intro')}</p>
+      <p className="mt-1 max-w-3xl text-base font-bold text-teal-900">{t('journalMedia.mediaNote')}</p>
 
       <form onSubmit={addEntry} className="mt-6 grid gap-3 rounded-2xl bg-white p-5 shadow sm:grid-cols-2">
         <label className="block">
@@ -125,6 +201,12 @@ export function JournalPage() {
         </button>
       </form>
 
+      {mediaError && (
+        <p className="mt-3 rounded-xl bg-red-100 p-3 font-bold text-red-900" role="alert">
+          {mediaError}
+        </p>
+      )}
+
       <div className="mt-4 flex flex-wrap gap-2">
         <button
           type="button"
@@ -143,7 +225,7 @@ export function JournalPage() {
         </button>
         <button
           type="button"
-          onClick={() => setEntries([])}
+          onClick={() => void clearAll()}
           disabled={entries.length === 0}
           className="touch-target rounded-xl bg-white px-4 py-2 font-bold text-red-800 ring-2 ring-red-700 hover:bg-red-50 disabled:opacity-50"
         >
@@ -168,7 +250,7 @@ export function JournalPage() {
                 <button
                   type="button"
                   aria-label={`${t('journal.remove')}: ${entry.title || entry.date}`}
-                  onClick={() => setEntries((prev) => prev.filter((x) => x.id !== entry.id))}
+                  onClick={() => void removeEntry(entry)}
                   className="touch-target ms-auto rounded-lg bg-red-700 px-3 py-1 font-bold text-white hover:bg-red-800"
                 >
                   {t('journal.delete')}
@@ -180,6 +262,49 @@ export function JournalPage() {
                 })}
               </p>
               <p className="mt-1 text-lg">{entry.description}</p>
+
+              <div className="mt-3 flex flex-wrap gap-3">
+                {mediaFor(entry.id).map((a) => (
+                  <figure key={a.id} className="max-w-xs">
+                    {a.kind === 'photo' && mediaUrls[a.id] && (
+                      <img src={mediaUrls[a.id]} alt={a.name} className="max-h-48 rounded-xl" />
+                    )}
+                    {a.kind === 'audio' && mediaUrls[a.id] && (
+                      <audio controls src={mediaUrls[a.id]} className="w-full" aria-label={a.name} />
+                    )}
+                    {a.kind === 'video' && mediaUrls[a.id] && (
+                      <video controls src={mediaUrls[a.id]} className="max-h-64 w-full rounded-xl" aria-label={a.name} />
+                    )}
+                    <figcaption className="mt-1 flex items-center gap-2 text-sm">
+                      <span aria-hidden="true">{a.kind === 'photo' ? '🖼️' : a.kind === 'audio' ? '🔊' : '🎬'}</span>
+                      <span className="truncate">{a.name}</span>
+                      <button
+                        type="button"
+                        aria-label={`${t('journalMedia.deleteMedia')}: ${a.name}`}
+                        onClick={() => void removeMedia(a.id)}
+                        className="touch-target rounded-lg bg-red-700 px-2 py-0.5 font-bold text-white hover:bg-red-800"
+                      >
+                        ✕
+                      </button>
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+
+              <label className="touch-target mt-3 inline-flex cursor-pointer items-center gap-2 rounded-xl bg-teal-700 px-4 py-2 font-bold text-white hover:bg-teal-800">
+                📎 {t('journalMedia.attach')}
+                <input
+                  type="file"
+                  accept="image/*,audio/*,video/*"
+                  multiple
+                  className="sr-only"
+                  aria-label={`${t('journalMedia.attach')}: ${entry.title || entry.date}`}
+                  onChange={(e) => {
+                    void onAttach(entry.id, e.target.files)
+                    e.target.value = ''
+                  }}
+                />
+              </label>
             </li>
           ))}
         </ul>

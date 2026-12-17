@@ -17,7 +17,7 @@ const NAV = [
 
 export function Layout() {
   const { t, i18n } = useTranslation()
-  const { discreet, toggleDiscreet } = useApp()
+  const { discreet, toggleDiscreet, user, authLoading, signOut } = useApp()
   const lang = i18n.language === 'en' ? 'en' : 'my'
 
   // Alt+Shift+X = Quick Exit (keyboard equivalent of the button).
@@ -80,7 +80,43 @@ export function Layout() {
             ))}
           </nav>
 
-          <div className="ms-auto flex items-center gap-2">
+          <div className="ms-auto flex flex-wrap items-center gap-2">
+            {!authLoading &&
+              (user ? (
+                <>
+                  <span className="text-sm font-bold">
+                    {t('auth.welcome', { name: user.display_name || user.username })}
+                  </span>
+                  <Link
+                    to="/profile"
+                    className="touch-target flex items-center rounded-lg bg-white/20 px-3 py-2 text-base font-bold hover:bg-white/30"
+                  >
+                    {t('auth.profileBtn')}
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => void signOut()}
+                    className="touch-target rounded-lg bg-white/20 px-3 py-2 text-base font-bold hover:bg-white/30"
+                  >
+                    {t('auth.logout')}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Link
+                    to="/login"
+                    className="touch-target flex items-center rounded-lg bg-white/20 px-3 py-2 text-base font-bold hover:bg-white/30"
+                  >
+                    {t('auth.loginBtn')}
+                  </Link>
+                  <Link
+                    to="/register"
+                    className="touch-target flex items-center rounded-lg bg-amber-300 px-3 py-2 text-base font-extrabold text-amber-950 hover:bg-amber-400"
+                  >
+                    {t('auth.registerBtn')}
+                  </Link>
+                </>
+              ))}
             <label className="flex items-center gap-1 text-sm">
               {t('nav.language')}
               <select

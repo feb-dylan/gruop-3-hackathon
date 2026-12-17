@@ -1,8 +1,16 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 
-import { answerLanguage, sendSupportChat, type ChatResult } from '../lib/api'
+import {
+  answerLanguage,
+  assessQuiz,
+  fetchQuiz,
+  sendSupportChat,
+  type AssessResult,
+  type ChatResult,
+  type QuizData,
+} from '../lib/api'
 
 interface Message {
   role: 'user' | 'assistant'
@@ -10,141 +18,375 @@ interface Message {
   result?: ChatResult
 }
 
-const SUGGESTION_LINKS = ['/safety-plan', '/digital-safety', '/journal', '/help'] as const
+const CATEGORIES = [
+  { code: 'physical', icon: '✋', descKey: 'landing.types.physical' },
+  { code: 'emotional', icon: '💬', descKey: 'landing.types.emotional' },
+  { code: 'sexual', icon: '⚠️', descKey: 'landing.types.sexual' },
+  { code: 'economic', icon: '💰', descKey: 'landing.types.economic' },
+  { code: 'digital', icon: '📱', descKey: 'landing.types.digital' },
+  { code: 'coercive_control', icon: '🔒', descKey: 'landing.types.control' },
+] as const
+
+const NEXT_STEP_ROUTES: Record<string, { to: string; labelKey: string }> = {
+  'safety-plan': { to: '/safety-plan', labelKey: 'nav.safetyPlan' },
+  'digital-safety': { to: '/digital-safety', labelKey: 'nav.digitalSafety' },
+  journal: { to: '/journal', labelKey: 'nav.journal' },
+  rights: { to: '/rights', labelKey: 'nav.rights' },
+  help: { to: '/help', labelKey: 'nav.help' },
+}
+
+const CHAT_SUGGESTION_LINKS = ['/safety-plan', '/digital-safety', '/journal', '/help'] as const
+
+type Stage = 'categories' | 'quiz' | 'result' | 'chat'
+type AnswerValue = 'yes' | 'no' | 'unsure'
 
 export function SupportPage() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
+  const lang = answerLanguage(i18n.language)
+
+  const [stage, setStage] = useState<Stage>('categories')
+  const [quiz, setQuiz] = useState<QuizData | null>(null)
+  const [category, setCategory] = useState<string>('')
+  const [answers, setAnswers] = useState<AnswerValue[]>([])
+  const [assessError, setAssessError] = useState(false)
+  const [result, setResult] = useState<AssessResult | null>(null)
+
   const [messages, setMessages] = useState<Message[]>([])
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const lang = answerLanguage(i18n.language)
+  const [chatError, setChatError] = useState(false)
+
+  useEffect(() => {
+    let alive = true
+    fetchQuiz(lang)
+      .then((d) => alive && setQuiz(d))
+      .catch(() => alive && setQuiz(null))
+    return () => {
+      alive = false
+    }
+  }, [lang])
+
+  const questions = category && quiz ? (quiz.questions[category] ?? []) : []
+  const allAnswered = questions.length > 0 && answers.length === questions.length && answers.every(Boolean)
+
+  function restart() {
+    setStage('categories')
+    setCategory('')
+    setAnswers([])
+    setResult(null)
+    setAssessError(false)
+  }
+
+  async function submitQuiz() {
+    if (!allAnswered) return
+    setAssessError(false)
+    try {
+      const assessed = await assessQuiz(category, answers)
+      setResult(assessed)
+      setStage('result')
+    } catch {
+      setAssessError(true)
+    }
+  }
 
   async function send(text: string) {
     const trimmed = text.trim()
     if (!trimmed || busy) return
-    setError(null)
+    setChatError(false)
     setMessages((prev) => [...prev, { role: 'user', text: trimmed }])
     setDraft('')
     setBusy(true)
     try {
-      const result = await sendSupportChat(trimmed, lang)
-      setMessages((prev) => [...prev, { role: 'assistant', text: result.reply, result }])
+      const chatResult = await sendSupportChat(trimmed, lang)
+      setMessages((prev) => [...prev, { role: 'assistant', text: chatResult.reply, result: chatResult }])
     } catch {
-      setError(t('support.error'))
+      setChatError(true)
     } finally {
       setBusy(false)
     }
   }
 
-  function onSubmit(event: FormEvent) {
+  function onChatSubmit(event: FormEvent) {
     event.preventDefault()
     void send(draft)
   }
+
+  const askAnythingButton = (
+    <button
+      type="button"
+      onClick={() => setStage('chat')}
+      className="touch-target rounded-2xl bg-rose-700 px-6 py-3 text-lg font-extrabold text-white hover:bg-rose-800"
+    >
+      💬 {t('supportFlow.askAnything')}
+    </button>
+  )
 
   return (
     <div>
       <h1 className="text-3xl font-extrabold">{t('support.title')}</h1>
       <p className="mt-2 max-w-3xl text-lg">{t('support.intro')}</p>
 
-      <div className="mt-4 rounded-2xl bg-white p-4 shadow">
-        <p className="font-bold">{t('support.tryExample')}</p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setDraft(t('support.exampleEn'))}
-            className="touch-target rounded-xl bg-teal-700 px-4 py-2 font-bold text-white hover:bg-teal-800"
-          >
-            {t('support.useExample')} (EN)
-          </button>
-          <button
-            type="button"
-            onClick={() => setDraft(t('support.exampleMy'))}
-            className="touch-target rounded-xl bg-teal-700 px-4 py-2 font-bold text-white hover:bg-teal-800"
-          >
-            {t('support.useExample')} (MY)
-          </button>
-        </div>
-      </div>
+      {stage === 'categories' && (
+        <section aria-label={t('supportFlow.chooseCategory')} className="mt-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-xl font-bold">{t('supportFlow.chooseCategory')}</h2>
+            {askAnythingButton}
+          </div>
+          <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {CATEGORIES.map((c) => (
+              <li key={c.code}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCategory(c.code)
+                    setAnswers([])
+                    setStage('quiz')
+                  }}
+                  className="h-full w-full rounded-2xl bg-white p-5 text-start shadow transition hover:shadow-lg"
+                >
+                  <span aria-hidden="true" className="text-4xl">
+                    {c.icon}
+                  </span>
+                  <span className="mt-2 block text-xl font-bold text-teal-900">
+                    {t(`indicators.${c.code}`)}
+                  </span>
+                  <span className="mt-1 block text-base">{t(c.descKey)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
-      <section aria-label={t('support.title')} className="mt-4 space-y-3">
-        {messages.map((msg, i) =>
-          msg.role === 'user' ? (
-            <div key={i} className="ml-auto max-w-[85%] rounded-2xl bg-teal-800 p-4 text-white">
-              <p className="text-lg">{msg.text}</p>
-            </div>
-          ) : (
-            <div key={i} className="mr-auto max-w-[92%] rounded-2xl bg-white p-4 shadow">
-              <p className="text-lg">{msg.text}</p>
-              {msg.result && msg.result.urgent && (
-                <p className="mt-3 rounded-xl bg-red-100 p-3 font-bold text-red-900" role="alert">
-                  🚨 {t('support.urgent')}
+      {stage === 'quiz' && (
+        <section aria-label={t(`indicators.${category}`)} className="mt-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-2xl font-bold">{t(`indicators.${category}`, { defaultValue: category })}</h2>
+            {askAnythingButton}
+          </div>
+          <ol className="mt-4 space-y-3">
+            {questions.map((question, idx) => (
+              <li key={idx} className="rounded-2xl bg-white p-4 shadow">
+                <p className="text-lg font-bold">
+                  {idx + 1}. {question}
                 </p>
-              )}
-              {msg.result && msg.result.indicators.length > 0 && (
-                <div className="mt-3">
-                  <p className="font-bold">{t('support.indicatorsTitle')}</p>
-                  <ul className="mt-1 flex flex-wrap gap-2">
-                    {msg.result.indicators.map((code) => (
-                      <li
-                        key={code}
-                        className="rounded-full bg-rose-100 px-3 py-1 font-bold text-rose-900"
-                      >
-                        {t(`indicators.${code}`, { defaultValue: code })}
-                      </li>
-                    ))}
-                  </ul>
+                <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label={question}>
+                  {(['yes', 'no', 'unsure'] as const).map((value) => (
+                    <label
+                      key={value}
+                      className={`touch-target flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 font-bold ring-2 ${
+                        answers[idx] === value
+                          ? 'bg-teal-800 text-white ring-teal-800'
+                          : 'bg-white text-stone-800 ring-stone-300 hover:bg-stone-100'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name={`q-${idx}`}
+                        value={value}
+                        checked={answers[idx] === value}
+                        onChange={() =>
+                          setAnswers((prev) => {
+                            const next = [...prev]
+                            next[idx] = value
+                            return next
+                          })
+                        }
+                        className="h-5 w-5"
+                      />
+                      {value === 'yes' ? t('digital.yes') : value === 'no' ? t('digital.no') : t('digital.notSure')}
+                    </label>
+                  ))}
                 </div>
-              )}
-              {msg.result && (
-                <div className="mt-3">
-                  <p className="font-bold">{t('support.suggestionsTitle')}</p>
-                  <div className="mt-1 flex flex-wrap gap-2">
-                    {msg.result.suggestions.map((suggestion, idx) => (
-                      <button
-                        key={`${suggestion}-${idx}`}
-                        type="button"
-                        onClick={() => void navigate(SUGGESTION_LINKS[idx] ?? '/dashboard')}
-                        className="touch-target rounded-xl bg-teal-700 px-3 py-2 font-bold text-white hover:bg-teal-800"
-                      >
-                        {suggestion} →
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          ),
-        )}
-        {busy && <p className="font-bold">{t('support.thinking')}</p>}
-        {error && (
-          <p className="rounded-xl bg-red-100 p-3 font-bold text-red-900" role="alert">
-            {error}
-          </p>
-        )}
-      </section>
+              </li>
+            ))}
+          </ol>
+          {!allAnswered && (
+            <p className="mt-3 font-bold text-amber-900">{t('supportFlow.answerRequired')}</p>
+          )}
+          {assessError && (
+            <p className="mt-3 rounded-xl bg-red-100 p-3 font-bold text-red-900" role="alert">
+              {t('support.error')}
+            </p>
+          )}
+          <div className="mt-4 flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={() => void submitQuiz()}
+              disabled={!allAnswered}
+              className="touch-target rounded-2xl bg-teal-800 px-6 py-3 text-lg font-extrabold text-white hover:bg-teal-900 disabled:opacity-50"
+            >
+              {t('supportFlow.seeResult')}
+            </button>
+            <button
+              type="button"
+              onClick={restart}
+              className="touch-target rounded-2xl bg-white px-6 py-3 text-lg font-bold ring-2 ring-stone-400 hover:bg-stone-100"
+            >
+              ← {t('supportFlow.back')}
+            </button>
+          </div>
+        </section>
+      )}
 
-      <form onSubmit={onSubmit} className="mt-4 flex gap-2">
-        <label htmlFor="support-input" className="sr-only">
-          {t('support.placeholder')}
-        </label>
-        <textarea
-          id="support-input"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          placeholder={t('support.placeholder')}
-          rows={3}
-          className="min-h-[3rem] flex-1 rounded-2xl border-2 border-stone-400 bg-white px-4 py-3 text-lg"
-        />
-        <button
-          type="submit"
-          disabled={busy}
-          className="touch-target self-start rounded-2xl bg-rose-700 px-6 py-3 text-lg font-extrabold text-white hover:bg-rose-800 disabled:opacity-50"
-        >
-          {t('support.send')}
-        </button>
-      </form>
+      {stage === 'result' && result && (
+        <section aria-label={t('supportFlow.nextSteps')} className="mt-6 rounded-2xl bg-white p-6 shadow">
+          {result.indicators.length > 0 ? (
+            <>
+              <p className="text-lg font-bold">{t('supportFlow.resultSome')}</p>
+              <ul className="mt-2 flex flex-wrap gap-2">
+                {result.indicators.map((code) => (
+                  <li key={code} className="rounded-full bg-rose-100 px-3 py-1 font-bold text-rose-900">
+                    {t(`indicators.${code}`, { defaultValue: code })}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <p className="text-lg">{t('supportFlow.resultNone')}</p>
+          )}
+          <h2 className="mt-5 text-xl font-bold">{t('supportFlow.nextSteps')}</h2>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {result.next_steps.map((code) => {
+              const step = NEXT_STEP_ROUTES[code]
+              if (!step) return null
+              return (
+                <button
+                  key={code}
+                  type="button"
+                  onClick={() => void navigate(step.to)}
+                  className="touch-target rounded-xl bg-teal-700 px-4 py-2 font-bold text-white hover:bg-teal-800"
+                >
+                  {t(step.labelKey)} →
+                </button>
+              )
+            })}
+          </div>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={() => setStage('chat')}
+              className="touch-target rounded-2xl bg-rose-700 px-6 py-3 text-lg font-extrabold text-white hover:bg-rose-800"
+            >
+              💬 {t('supportFlow.continueChat')}
+            </button>
+            <button
+              type="button"
+              onClick={restart}
+              className="touch-target rounded-2xl bg-white px-6 py-3 text-lg font-bold ring-2 ring-stone-400 hover:bg-stone-100"
+            >
+              ↺ {t('supportFlow.restart')}
+            </button>
+          </div>
+        </section>
+      )}
+
+      {stage === 'chat' && (
+        <section className="mt-6">
+          <div className="rounded-2xl bg-white p-4 shadow">
+            <p className="font-bold">{t('support.tryExample')}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setDraft(t('support.exampleEn'))}
+                className="touch-target rounded-xl bg-teal-700 px-4 py-2 font-bold text-white hover:bg-teal-800"
+              >
+                {t('support.useExample')} (EN)
+              </button>
+              <button
+                type="button"
+                onClick={() => setDraft(t('support.exampleMy'))}
+                className="touch-target rounded-xl bg-teal-700 px-4 py-2 font-bold text-white hover:bg-teal-800"
+              >
+                {t('support.useExample')} (MY)
+              </button>
+              <button
+                type="button"
+                onClick={restart}
+                className="touch-target rounded-xl bg-white px-4 py-2 font-bold ring-2 ring-stone-400 hover:bg-stone-100"
+              >
+                ↺ {t('supportFlow.restart')}
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-4 space-y-3" aria-label={t('support.title')}>
+            {messages.map((msg, i) =>
+              msg.role === 'user' ? (
+                <div key={i} className="ml-auto max-w-[85%] rounded-2xl bg-teal-800 p-4 text-white">
+                  <p className="text-lg">{msg.text}</p>
+                </div>
+              ) : (
+                <div key={i} className="mr-auto max-w-[92%] rounded-2xl bg-white p-4 shadow">
+                  <p className="text-lg">{msg.text}</p>
+                  {msg.result && msg.result.urgent && (
+                    <p className="mt-3 rounded-xl bg-red-100 p-3 font-bold text-red-900" role="alert">
+                      🚨 {t('support.urgent')}
+                    </p>
+                  )}
+                  {msg.result && msg.result.indicators.length > 0 && (
+                    <div className="mt-3">
+                      <p className="font-bold">{t('support.indicatorsTitle')}</p>
+                      <ul className="mt-1 flex flex-wrap gap-2">
+                        {msg.result.indicators.map((code) => (
+                          <li key={code} className="rounded-full bg-rose-100 px-3 py-1 font-bold text-rose-900">
+                            {t(`indicators.${code}`, { defaultValue: code })}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {msg.result && (
+                    <div className="mt-3">
+                      <p className="font-bold">{t('support.suggestionsTitle')}</p>
+                      <div className="mt-1 flex flex-wrap gap-2">
+                        {msg.result.suggestions.map((suggestion, idx) => (
+                          <button
+                            key={`${suggestion}-${idx}`}
+                            type="button"
+                            onClick={() => void navigate(CHAT_SUGGESTION_LINKS[idx] ?? '/dashboard')}
+                            className="touch-target rounded-xl bg-teal-700 px-3 py-2 font-bold text-white hover:bg-teal-800"
+                          >
+                            {suggestion} →
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ),
+            )}
+            {busy && <p className="font-bold">{t('support.thinking')}</p>}
+            {chatError && (
+              <p className="rounded-xl bg-red-100 p-3 font-bold text-red-900" role="alert">
+                {t('support.error')}
+              </p>
+            )}
+          </div>
+
+          <form onSubmit={onChatSubmit} className="mt-4 flex gap-2">
+            <label htmlFor="support-input" className="sr-only">
+              {t('support.placeholder')}
+            </label>
+            <textarea
+              id="support-input"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              placeholder={t('support.placeholder')}
+              rows={3}
+              className="min-h-[3rem] flex-1 rounded-2xl border-2 border-stone-400 bg-white px-4 py-3 text-lg"
+            />
+            <button
+              type="submit"
+              disabled={busy}
+              className="touch-target self-start rounded-2xl bg-rose-700 px-6 py-3 text-lg font-extrabold text-white hover:bg-rose-800 disabled:opacity-50"
+            >
+              {t('support.send')}
+            </button>
+          </form>
+        </section>
+      )}
 
       <p className="mt-4 rounded-xl bg-amber-100 p-3 text-base font-bold text-amber-950">
         {t('support.disclaimer')}

@@ -1,35 +1,47 @@
 """HerShield backend: FastAPI app entry point.
 
-Lean hackathon design: stateless support chat (abuse-pattern indicators +
-optional LLM with rule-based fallback), keyword search over verified legal
-documents, and static help-organisation data. Personal data (journal,
-contacts, safety plan) never reaches this server — it stays on the device.
+- Support chat: deterministic abuse-pattern indicators + safe templated replies
+  (LLM optional later; indicators and safety rules stay deterministic).
+- Guided flow data: category quiz for AI Support (categories -> questions ->
+  next steps -> free chat).
+- Legal knowledge: SQLite-backed law summaries + illustrative scenarios with
+  sources (seeded from public official/CSO sources; see app/seed_data.py).
+- Accounts: normal-user login + profile questionnaire. Only profile/preference
+  data lives on the server; the journal and its media stay on the user's device.
 """
 
+import hashlib
 import json
 import re
+import secrets
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from app import db
+from app.quiz import assess, quiz_for
 from app.support import SUGGESTIONS, build_reply, detect_immediate_danger, detect_indicators
 
-BASE_DIR = Path(__file__).resolve().parent.parent
-LEGAL_DIR = BASE_DIR / "data" / "legal"
-ORGS_FILE = BASE_DIR / "data" / "organisations.json"
-FRONTEND_DIST = BASE_DIR.parent / "frontend" / "dist"
+FRONTEND_DIST = Path(__file__).resolve().parent.parent.parent / "frontend" / "dist"
 
 app = FastAPI(title="HerShield API")
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "PUT"],
     allow_headers=["Content-Type"],
+    allow_credentials=True,
 )
+
+
+# Idempotent: creates tables + seeds on first run (works under uvicorn and tests).
+db.init_db()
 
 
 @app.get("/api/health")
@@ -54,58 +66,350 @@ class ChatResponse(BaseModel):
 
 @app.post("/api/support/chat", response_model=ChatResponse)
 def support_chat(body: ChatRequest) -> ChatResponse:
-    indicators = detect_indicators(body.text, body.language)
     return ChatResponse(
-        reply=build_reply(indicators, body.language),
-        indicators=indicators,
+        reply=build_reply(detect_indicators(body.text, body.language), body.language),
+        indicators=detect_indicators(body.text, body.language),
         suggestions=SUGGESTIONS[body.language],
         urgent=detect_immediate_danger(body.text),
     )
 
 
-# --- Legal information search (verified docs added later) --------------------
-
-class LegalHit(BaseModel):
-    source: str
-    excerpt: str
-    demo: bool
+@app.get("/api/support/quiz")
+def support_quiz(language: str = "en") -> dict:
+    return quiz_for(language)
 
 
-@app.get("/api/legal/search", response_model=list[LegalHit])
-def legal_search(q: str = "") -> list[LegalHit]:
-    """Keyword search over bundled markdown documents.
+class AssessRequest(BaseModel):
+    category: str
+    answers: list[str] = Field(default_factory=list)
 
-    Every document in data/legal/ is prefixed by its team; sample files are
-    labelled demo. Excerpts are returned with the source filename so the UI
-    can always show where information came from.
-    """
+
+@app.post("/api/support/assess")
+def support_assess(body: AssessRequest) -> dict:
+    return assess(body.category, body.answers)
+
+
+# --- Legal knowledge (DB-backed, sourced) ------------------------------------
+
+def _doc_public(row: dict) -> dict:
+    return {
+        "id": row["id"],
+        "title_en": row["title_en"],
+        "title_my": row["title_my"],
+        "jurisdiction": row["jurisdiction"],
+        "category": row["category"],
+        "year": row["year"],
+        "source_name": row["source_name"],
+        "source_url": row["source_url"],
+        "verified": bool(row["verified"]),
+        "demo": bool(row["demo"]),
+    }
+
+
+@app.get("/api/legal/categories")
+def legal_categories() -> list[dict]:
+    conn = db.connect()
+    try:
+        rows = conn.execute(
+            "SELECT category, jurisdiction, COUNT(*) AS n FROM legal_documents GROUP BY category, jurisdiction"
+        ).fetchall()
+        return db.rows_to_dicts(rows)
+    finally:
+        conn.close()
+
+
+@app.get("/api/legal/search")
+def legal_search(q: str = "", jurisdiction: str = "", category: str = "") -> list[dict]:
+    conn = db.connect()
+    try:
+        rows = conn.execute("SELECT * FROM legal_documents").fetchall()
+    finally:
+        conn.close()
     terms = [t for t in re.split(r"\s+", q.strip().lower()) if t]
-    if not terms or not LEGAL_DIR.is_dir():
-        return []
-    hits: list[tuple[int, LegalHit]] = []
-    for path in sorted(LEGAL_DIR.glob("*.md")):
-        text = path.read_text(encoding="utf-8")
-        lowered = text.lower()
-        score = sum(lowered.count(term) for term in terms)
-        demo = "SAMPLE DEMO" in text[:500]
-        if score == 0:
+    scored = []
+    for row in rows:
+        d = dict(row)
+        if jurisdiction == "Global":
+            if d["jurisdiction"] == "Myanmar":
+                continue
+        elif jurisdiction and d["jurisdiction"] != jurisdiction:
             continue
-        # Excerpt around the first matching term.
-        first = min((lowered.find(t) for t in terms if t in lowered), default=0)
-        start = max(0, first - 160)
-        excerpt = text[start : start + 360].replace("\n", " ").strip()
-        hits.append((score, LegalHit(source=path.name, excerpt=excerpt, demo=demo)))
-    hits.sort(key=lambda item: -item[0])
-    return [hit for _, hit in hits[:5]]
+        if category and d["category"] != category:
+            continue
+        haystack = " ".join(
+            [d["title_en"], d["title_my"], d["summary_en"], d["summary_my"], d["body_en"], d["body_my"]]
+        ).lower()
+        score = sum(haystack.count(t) for t in terms) if terms else 1
+        if terms and score == 0:
+            continue
+        item = _doc_public(d)
+        item["summary_en"] = d["summary_en"]
+        item["summary_my"] = d["summary_my"]
+        item["score"] = score
+        scored.append(item)
+    scored.sort(key=lambda x: -x["score"])
+    return scored[:20]
+
+
+@app.get("/api/legal/documents/{doc_id}")
+def legal_document(doc_id: str) -> dict:
+    conn = db.connect()
+    try:
+        row = conn.execute("SELECT * FROM legal_documents WHERE id = ?", (doc_id,)).fetchone()
+    finally:
+        conn.close()
+    if row is None:
+        return JSONResponse(status_code=404, content={"detail": "not_found"})
+    d = dict(row)
+    item = _doc_public(d)
+    item.update(
+        {"summary_en": d["summary_en"], "summary_my": d["summary_my"],
+         "body_en": d["body_en"], "body_my": d["body_my"]}
+    )
+    return item
+
+
+@app.get("/api/scenarios")
+def scenarios(category: str = "") -> list[dict]:
+    conn = db.connect()
+    try:
+        if category:
+            rows = conn.execute("SELECT * FROM scenarios WHERE category = ?", (category,)).fetchall()
+        else:
+            rows = conn.execute("SELECT * FROM scenarios").fetchall()
+    finally:
+        conn.close()
+    return db.rows_to_dicts(rows)
 
 
 # --- Help finder (verified organisations added later) ------------------------
+
+ORGS_FILE = Path(__file__).resolve().parent.parent / "data" / "organisations.json"
+
 
 @app.get("/api/help")
 def help_data() -> dict:
     if ORGS_FILE.is_file():
         return json.loads(ORGS_FILE.read_text(encoding="utf-8"))
     return {"demo": True, "organisations": []}
+
+
+# --- Accounts: normal-user login + profile questionnaire ---------------------
+# Passwords: PBKDF2-HMAC-SHA256 (stdlib). Sessions: opaque token in an httpOnly
+# cookie; only its SHA-256 is stored. Swap for Argon2 before any real deployment.
+
+COOKIE_NAME = "hershield_session"
+SESSION_DAYS = 30
+_PBKDF2_ROUNDS = 200_000
+_USERNAME_RE = re.compile(r"^[a-z0-9._-]{3,32}$")
+
+
+def _hash_password(password: str) -> str:
+    salt = secrets.token_bytes(16)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, _PBKDF2_ROUNDS)
+    return f"{salt.hex()}${digest.hex()}"
+
+
+def _check_password(password: str, stored: str) -> bool:
+    try:
+        salt_hex, digest_hex = stored.split("$", 1)
+        digest = hashlib.pbkdf2_hmac("sha256", password.encode(), bytes.fromhex(salt_hex), _PBKDF2_ROUNDS)
+        return secrets.compare_digest(digest.hex(), digest_hex)
+    except (ValueError, TypeError):
+        return False
+
+
+def _token_hash(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def _public_user(row) -> dict:
+    return {"id": row["id"], "username": row["username"], "display_name": row["display_name"]}
+
+
+def _public_profile(row) -> dict:
+    if row is None:
+        return {"completed": False}
+    return {
+        "language": row["language"],
+        "region": row["region"],
+        "situation_category": row["situation_category"],
+        "trusted_contact_name": row["trusted_contact_name"],
+        "trusted_contact_phone": row["trusted_contact_phone"],
+        "discreet_default": bool(row["discreet_default"]),
+        "completed": bool(row["completed"]),
+    }
+
+
+def _session_user(request: Request):
+    token = request.cookies.get(COOKIE_NAME)
+    if not token:
+        return None, None
+    conn = db.connect()
+    try:
+        row = conn.execute(
+            "SELECT u.*, s.expires_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?",
+            (_token_hash(token),),
+        ).fetchone()
+        if row is None:
+            return None, None
+        expires = datetime.fromisoformat(row["expires_at"])
+        if expires < datetime.now(timezone.utc):
+            conn.execute("DELETE FROM sessions WHERE token_hash = ?", (_token_hash(token),))
+            conn.commit()
+            return None, None
+        profile = conn.execute("SELECT * FROM profiles WHERE user_id = ?", (row["id"],)).fetchone()
+        return row, profile
+    finally:
+        conn.close()
+
+
+def _unauthorized() -> JSONResponse:
+    return JSONResponse(status_code=401, content={"detail": {"code": "not_authenticated"}})
+
+
+class RegisterRequest(BaseModel):
+    username: str
+    password: str
+    display_name: str = ""
+
+
+class LoginRequest(BaseModel):
+    username: str
+    password: str
+
+
+def _start_session(response: Response, user_id: int) -> None:
+    token = secrets.token_urlsafe(32)
+    expires = datetime.now(timezone.utc) + timedelta(days=SESSION_DAYS)
+    conn = db.connect()
+    try:
+        conn.execute(
+            "INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)",
+            (_token_hash(token), user_id, expires.isoformat()),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    response.set_cookie(
+        COOKIE_NAME,
+        token,
+        httponly=True,
+        samesite="lax",
+        path="/",
+        max_age=SESSION_DAYS * 24 * 3600,
+    )
+
+
+@app.post("/api/auth/register", status_code=201)
+def register(body: RegisterRequest, response: Response) -> dict:
+    username = body.username.strip().lower()
+    if not _USERNAME_RE.match(username):
+        return JSONResponse(status_code=422, content={"detail": {"code": "invalid_username"}})
+    if len(body.password) < 8 or len(body.password) > 128:
+        return JSONResponse(status_code=422, content={"detail": {"code": "weak_password"}})
+    conn = db.connect()
+    try:
+        existing = conn.execute("SELECT id FROM users WHERE username = ?", (username,)).fetchone()
+        if existing:
+            return JSONResponse(status_code=409, content={"detail": {"code": "username_taken"}})
+        cur = conn.execute(
+            "INSERT INTO users (username, password_hash, display_name) VALUES (?, ?, ?)",
+            (username, _hash_password(body.password), body.display_name.strip()[:100]),
+        )
+        user_id = cur.lastrowid
+        conn.execute("INSERT INTO profiles (user_id) VALUES (?)", (user_id,))
+        conn.commit()
+        user = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+        profile = conn.execute("SELECT * FROM profiles WHERE user_id = ?", (user_id,)).fetchone()
+    finally:
+        conn.close()
+    _start_session(response, user_id)
+    return {"user": _public_user(user), "profile": _public_profile(profile)}
+
+
+@app.post("/api/auth/login")
+def login(body: LoginRequest, response: Response):
+    username = body.username.strip().lower()
+    conn = db.connect()
+    try:
+        user = conn.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
+        profile = (
+            conn.execute("SELECT * FROM profiles WHERE user_id = ?", (user["id"],)).fetchone() if user else None
+        )
+    finally:
+        conn.close()
+    if user is None or not _check_password(body.password, user["password_hash"]):
+        # Same response either way (no username enumeration).
+        return JSONResponse(status_code=401, content={"detail": {"code": "invalid_credentials"}})
+    _start_session(response, user["id"])
+    return {"user": _public_user(user), "profile": _public_profile(profile)}
+
+
+@app.post("/api/auth/logout")
+def logout(request: Request, response: Response) -> dict:
+    token = request.cookies.get(COOKIE_NAME)
+    if token:
+        conn = db.connect()
+        try:
+            conn.execute("DELETE FROM sessions WHERE token_hash = ?", (_token_hash(token),))
+            conn.commit()
+        finally:
+            conn.close()
+    response.delete_cookie(COOKIE_NAME, path="/")
+    return {"status": "logged_out"}
+
+
+@app.get("/api/auth/me")
+def me(request: Request):
+    user, profile = _session_user(request)
+    if user is None:
+        return _unauthorized()
+    return {"user": _public_user(user), "profile": _public_profile(profile)}
+
+
+class ProfileUpdate(BaseModel):
+    display_name: str | None = None
+    language: str | None = None
+    region: str | None = None
+    situation_category: str | None = None
+    trusted_contact_name: str | None = None
+    trusted_contact_phone: str | None = None
+    discreet_default: bool | None = None
+    completed: bool | None = None
+
+
+@app.put("/api/profiles/me")
+def update_profile(body: ProfileUpdate, request: Request):
+    user, _ = _session_user(request)
+    if user is None:
+        return _unauthorized()
+    conn = db.connect()
+    try:
+        if body.display_name is not None:
+            conn.execute("UPDATE users SET display_name = ? WHERE id = ?",
+                         (body.display_name.strip()[:100], user["id"]))
+        fields = {
+            "language": body.language if body.language in ("my", "en") else None,
+            "region": body.region.strip()[:100] if isinstance(body.region, str) else None,
+            "situation_category": body.situation_category.strip()[:60] if isinstance(body.situation_category, str) else None,
+            "trusted_contact_name": body.trusted_contact_name.strip()[:100] if isinstance(body.trusted_contact_name, str) else None,
+            "trusted_contact_phone": body.trusted_contact_phone.strip()[:40] if isinstance(body.trusted_contact_phone, str) else None,
+            "discreet_default": (1 if body.discreet_default else 0) if body.discreet_default is not None else None,
+            "completed": (1 if body.completed else 0) if body.completed is not None else None,
+        }
+        sets = [f"{k} = ?" for k, v in fields.items() if v is not None]
+        if sets:
+            conn.execute(
+                f"UPDATE profiles SET {', '.join(sets)}, updated_at = datetime('now') WHERE user_id = ?",
+                (*[v for v in fields.values() if v is not None], user["id"]),
+            )
+        conn.commit()
+        user_row = conn.execute("SELECT * FROM users WHERE id = ?", (user["id"],)).fetchone()
+        profile = conn.execute("SELECT * FROM profiles WHERE user_id = ?", (user["id"],)).fetchone()
+    finally:
+        conn.close()
+    return {"user": _public_user(user_row), "profile": _public_profile(profile)}
 
 
 # --- Serve the built frontend (single-command demo) --------------------------

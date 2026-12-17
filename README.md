@@ -11,11 +11,14 @@ in Burmese or English.
 
 ## Privacy-first by design
 
-- **Anonymous access.** No account is needed for any core feature.
-- **Device-only personal data.** The incident journal, trusted contacts and the
-  safety plan live in the browser on the user's own device. Nothing sensitive
+- **Anonymous access.** No account is needed for support, help or rights
+  information. Optional normal-user login stores only the profile/preferences
+  (language, region, discreet-mode default) — see below.
+- **Device-only personal data.** The incident journal (text **and**
+  photo/audio/video attachments, in IndexedDB), trusted contacts and the
+  safety plan live in the browser on the user's own device. Nothing personal
   is uploaded to the server. The user can export or delete everything at any
-  time (see Privacy Controls).
+  time (see Privacy Controls). Login never uploads journal content.
 - **Quick Exit** leaves sensitive screens immediately for a neutral page.
   Honest note: Quick Exit cannot erase browser history, network logs or
   notifications — the app says so plainly.
@@ -28,18 +31,28 @@ in Burmese or English.
 
 ## Modules (MVP)
 
-1. **AI Support** — chat in Burmese or English, with explainable abuse-pattern
-   indicators (physical, emotional, sexual, economic, digital, coercive
-   control) phrased as signs that *can* appear, never as a verdict.
+1. **AI Support** — guided flow (choose a category → short test questions →
+   indicators + next steps) then free chat in Burmese or English, with
+   explainable abuse-pattern indicators (physical, emotional, sexual,
+   economic, digital, coercive control) phrased as signs that *can* appear,
+   never as a verdict. A "skip to chat" shortcut is always visible.
 2. **Safety Plan** — trusted people, emergency contacts, safe places,
    documents/supplies, safe communication (device-local).
 3. **Digital Protection** — account-security checklist, location-privacy
    guide, cyber-harassment and non-consensual-image-abuse guidance.
-4. **Know Your Rights** — plain-language legal information search over
-   verified documents, with references (content pending verified sources).
+4. **Know Your Rights** — search over a SQLite knowledge base of law
+   summaries (Myanmar first: Constitution, Penal Code, CEDAW, the *draft*
+   PoVAW bill clearly labelled not-enacted; plus global comparative entries
+   via UN Women), each with its source, plus illustrative scenarios.
+   Summaries are flagged "check source" until the team verifies them.
 5. **Find Help** — women's organisations, counselling, medical and legal-aid
    categories (content pending verified sources).
-6. **Incident Journal** — dated private records on the device, export/delete.
+6. **Incident Journal** — dated private records on the device with
+   photo/audio/video attachments, export/delete.
+7. **Accounts (optional)** — normal-user login; first login asks a short,
+   skippable profile questionnaire (language, region, situation category,
+   trusted contact, discreet-mode default) personalising the UX. Only the
+   profile is stored server-side.
 
 ## Run locally
 

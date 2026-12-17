@@ -1,5 +1,6 @@
+import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 
 const TYPE_KEYS = ['physical', 'emotional', 'sexual', 'economic', 'digital', 'control'] as const
 const TYPE_ICONS: Record<string, string> = {
@@ -13,6 +14,13 @@ const TYPE_ICONS: Record<string, string> = {
 
 export function LandingPage() {
   const { t } = useTranslation()
+  const navigate = useNavigate()
+  const [lawQuery, setLawQuery] = useState('')
+
+  function onLawSearch(event: FormEvent) {
+    event.preventDefault()
+    void navigate(`/rights?q=${encodeURIComponent(lawQuery.trim())}`)
+  }
   return (
     <div>
       <section className="text-center">
@@ -36,6 +44,24 @@ export function LandingPage() {
             {t('landing.makePlan')}
           </Link>
         </div>
+        <form onSubmit={onLawSearch} className="mx-auto mt-6 flex max-w-xl gap-2" role="search">
+          <label htmlFor="home-law-search" className="sr-only">
+            {t('rights.searchLabel')}
+          </label>
+          <input
+            id="home-law-search"
+            value={lawQuery}
+            onChange={(e) => setLawQuery(e.target.value)}
+            placeholder={t('rights2.searchHomePlaceholder')}
+            className="min-h-[3rem] flex-1 rounded-2xl border-2 border-stone-400 bg-white px-4 py-3 text-lg"
+          />
+          <button
+            type="submit"
+            className="touch-target rounded-2xl bg-teal-800 px-6 py-3 text-lg font-extrabold text-white hover:bg-teal-900"
+          >
+            🔎 {t('rights.search')}
+          </button>
+        </form>
       </section>
 
       <section className="mt-12 rounded-2xl bg-white p-6 shadow" aria-labelledby="what-is">

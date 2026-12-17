@@ -53,7 +53,10 @@ def test_legal_search_returns_labelled_samples():
     assert response.status_code == 200
     hits = response.json()
     assert hits
-    assert all(hit["demo"] for hit in hits)
+    # DB-backed search: every hit carries its source + demo/verified flags;
+    # the sample documents must be present and labelled demo.
+    assert all("source_name" in hit and "demo" in hit for hit in hits)
+    assert any(hit["demo"] for hit in hits)
 
 
 def test_help_data_is_marked_demo():
