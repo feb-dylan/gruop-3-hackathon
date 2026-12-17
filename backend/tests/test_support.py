@@ -49,6 +49,44 @@ def test_chat_response_has_no_danger_score():
     assert body["demo"] is True
 
 
+def test_chat_returns_structured_assessment():
+    response = client.post("/api/support/chat", json={"text": DEMO_EN, "language": "en"})
+    assessment = response.json()["assessment"]
+    types = [c["type"] for c in assessment["categories"]]
+    assert "digital" in types
+    digital = next(c for c in assessment["categories"] if c["type"] == "digital")
+    assert digital["indicators"]
+    assert digital["explanation"]
+
+
+def test_assess_unsure_marks_other_possible():
+    response = client.post(
+        "/api/support/assess",
+        json={
+            "category": "digital",
+            "answers": ["unsure", "no", "no", "no", "no", "no"],
+            "language": "en",
+        },
+    )
+    assessment = response.json()["assessment"]
+    assert assessment["categories"] == []
+    assert "digital" in assessment["other_possible_categories"]
+
+
+def test_assess_yes_collects_question_as_indicator():
+    response = client.post(
+        "/api/support/assess",
+        json={
+            "category": "physical",
+            "answers": ["yes", "no", "no", "no", "no", "no"],
+            "language": "en",
+        },
+    )
+    assessment = response.json()["assessment"]
+    assert assessment["categories"][0]["type"] == "physical"
+    assert "hit" in assessment["categories"][0]["indicators"][0].lower()
+
+
 def test_chat_burmese_reply():
     response = client.post("/api/support/chat", json={"text": DEMO_MY, "language": "my"})
     assert response.status_code == 200

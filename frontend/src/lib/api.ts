@@ -9,12 +9,24 @@ export interface KnowledgeHit {
   score: number
 }
 
+export interface AssessmentCategory {
+  type: string
+  indicators: string[]
+  explanation: string
+}
+
+export interface Assessment {
+  categories: AssessmentCategory[]
+  other_possible_categories: string[]
+}
+
 export interface ChatResult {
   reply: string
   indicators: string[]
   suggestions: string[]
   urgent: boolean
   knowledge: KnowledgeHit[]
+  assessment?: Assessment
   demo: boolean
 }
 
@@ -42,11 +54,13 @@ export interface TriageResult {
   indicators: string[]
   next_steps: string[]
   followup: { category: string; question: string } | null
+  assessment?: Assessment
 }
 
 export interface AssessResult {
   indicators: string[]
   next_steps: string[]
+  assessment?: Assessment
 }
 
 export interface LegalDocSummary {
@@ -200,8 +214,8 @@ export function fetchQuiz(language: AnswerLanguage): Promise<QuizData> {
   return getJson<QuizData>(`/api/support/quiz?language=${language}`)
 }
 
-export function assessQuiz(category: string, answers: string[]): Promise<AssessResult> {
-  return sendJson<AssessResult>('POST', '/api/support/assess', { category, answers })
+export function assessQuiz(category: string, answers: string[], language: AnswerLanguage): Promise<AssessResult> {
+  return sendJson<AssessResult>('POST', '/api/support/assess', { category, answers, language })
 }
 
 export function safetyCheck(answers: string[]): Promise<SafetyResult> {

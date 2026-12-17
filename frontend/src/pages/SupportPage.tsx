@@ -14,6 +14,7 @@ import {
   sendSupportChat,
   submitCase,
   submitTriage,
+  type Assessment,
   type AssessResult,
   type ChatResult,
   type QuizData,
@@ -23,6 +24,8 @@ import {
   type TriageResult,
 } from '../lib/api'
 import { load, STORAGE_KEYS } from '../lib/storage'
+import { AssessmentCard } from '../components/AssessmentCard'
+import { WhatNow, type WhatNowChoice } from '../components/WhatNow'
 import { CATEGORY_CASE_FIELDS, COMMON_CASE_FIELDS } from '../lib/caseForms'
 import { fetchSpeechCapabilities, splitForSpeech, synthesizeSpeech, transcribeAudio, unlockAudio } from '../lib/speech'
 
@@ -298,10 +301,10 @@ export function SupportPage() {
     if (!allAnswered && !answers.includes('yes')) return
     setAssessError(false)
     try {
-      const assessed = await assessQuiz(category, answers)
+      const assessed = await assessQuiz(category, answers, lang)
       setResult(assessed)
       setStage('result')
-      rememberResult(assessed.indicators, assessed.next_steps)
+      rememberResult(assessed.indicators, assessed.next_steps, assessed.assessment)
       void loadSafePlan(assessed.indicators)
     } catch {
       setAssessError(true)
@@ -315,20 +318,43 @@ export function SupportPage() {
 
   async function applyTriage(res: TriageResult) {
     setTriageCats(res.indicators)
-    setResult({ indicators: res.indicators, next_steps: res.next_steps })
+    setResult({ indicators: res.indicators, next_steps: res.next_steps, assessment: res.assessment })
     setFollowup(res.followup)
     setStage('result')
-    rememberResult(res.indicators, res.next_steps)
+    rememberResult(res.indicators, res.next_steps, res.assessment)
     await loadSafePlan(res.indicators)
+  }
+
+  function onWhatNow(choice: WhatNowChoice) {
+    switch (choice) {
+      case 'safety':
+        document.getElementById('safe-steps')?.scrollIntoView({ behavior: 'smooth' })
+        return
+      case 'rights':
+        void navigate(legalRightsLink())
+        return
+      case 'talk':
+        void navigate('/help')
+        return
+      case 'plan':
+        void navigate('/safety-plan')
+        return
+      case 'record':
+        void navigate('/journal')
+        return
+      case 'listen':
+        setStage('chat')
+        return
+    }
   }
 
   /** Keep the result screen across navigation within this tab, so tapping a
    *  step's "Open this step" link and coming back resumes the same plan. */
-  function rememberResult(indicators: string[], nextSteps: string[]) {
+  function rememberResult(indicators: string[], nextSteps: string[], assessment?: Assessment) {
     try {
       sessionStorage.setItem(
         'hershield.supportState.v1',
-        JSON.stringify({ indicators, next_steps: nextSteps }),
+        JSON.stringify({ indicators, next_steps: nextSteps, assessment }),
       )
     } catch {
       // session persistence unavailable
@@ -339,9 +365,13 @@ export function SupportPage() {
     try {
       const raw = sessionStorage.getItem('hershield.supportState.v1')
       if (!raw) return
-      const saved = JSON.parse(raw) as { indicators?: string[]; next_steps?: string[] }
+      const saved = JSON.parse(raw) as { indicators?: string[]; next_steps?: string[]; assessment?: Assessment }
       if (!saved.indicators || saved.indicators.length === 0) return
-      setResult({ indicators: saved.indicators, next_steps: saved.next_steps ?? [] })
+      setResult({
+        indicators: saved.indicators,
+        next_steps: saved.next_steps ?? [],
+        assessment: saved.assessment,
+      })
       setTriageCats(saved.indicators)
       setStage('result')
       void loadSafePlan(saved.indicators)
@@ -1006,8 +1036,9 @@ export function SupportPage() {
       {stage === 'result' && result && (
         <section aria-label={t('supportFlow.nextSteps')} className="mt-6 rounded-2xl bg-white p-6 shadow">
           {result.indicators.length > 0 ? (
-            <>
-              <p className="text-lg font-bold">{t('supportFlow.resultSome')}</p>
+            result.assessment ? (
+              <AssessmentCard assessment={result.assessment} />
+            ) : (
               <ul className="mt-2 flex flex-wrap gap-2">
                 {result.indicators.map((code) => (
                   <li key={code} className="rounded-full bg-rose-100 px-3 py-1 font-bold text-rose-900">
@@ -1015,10 +1046,14 @@ export function SupportPage() {
                   </li>
                 ))}
               </ul>
-            </>
+            )
           ) : (
-            <p className="text-lg">{t('supportFlow.resultNone')}</p>
+            <p className="text-lg">
+              {t('supportFlow.resultNone')}
+              {result.assessment && <AssessmentCard assessment={result.assessment} />}
+            </p>
           )}
+          <WhatNow onChoose={onWhatNow} />
           {followup && followupsDone < 2 && (
             <div className="mt-5 rounded-2xl bg-amber-50 p-4 ring-2 ring-amber-300">
               <h3 className="text-lg font-bold">{t('supportFlow.followupTitle')}</h3>
@@ -1043,7 +1078,7 @@ export function SupportPage() {
               </div>
             </div>
           )}
-          <div className="mt-5">
+          <div id="safe-steps" className="mt-5">
             <h2 className="text-xl font-extrabold">🧭 {t('supportFlow.safeTitle')}</h2>
             {planLoading && safeSteps.length === 0 && (
               <p className="mt-3 font-bold text-teal-900" role="status">
@@ -1269,6 +1304,12 @@ export function SupportPage() {
                     >
                       {playingIdx === i ? `⏹ ${t('blind.stopSpeaking')}` : `🔊 ${t('support.hearAnswer')}`}
                     </button>
+                  )}
+                  {msg.result && msg.result.assessment && (
+                    <AssessmentCard assessment={msg.result.assessment} />
+                  )}
+                  {msg.result && i === messages.length - 1 && (
+                    <WhatNow onChoose={onWhatNow} />
                   )}
                   {msg.result && msg.result.knowledge && msg.result.knowledge.length > 0 && (
                     <div className="mt-3">

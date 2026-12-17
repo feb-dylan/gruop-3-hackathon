@@ -58,19 +58,71 @@ _LABELS = {
 }
 
 
+def detect_evidence(text: str) -> dict[str, list[str]]:
+    """Matched behaviors per category (for explanations); no score, no ranking."""
+    lowered = text.lower()
+    out: dict[str, list[str]] = {}
+    for category in CATEGORIES:
+        keywords = _KEYWORDS["en"].get(category, ()) + _KEYWORDS["my"].get(category, ())
+        hits = [kw for kw in keywords if kw.lower() in lowered]
+        if hits:
+            out[category] = hits[:3]
+    return out
+
+
 def detect_indicators(text: str, language: str) -> list[str]:
     """Return indicator categories whose keywords appear in the text.
 
     Both keyword sets are checked so a mixed-language message still works;
     there is deliberately no score and no severity ranking.
     """
-    lowered = text.lower()
-    found: list[str] = []
-    for category in CATEGORIES:
-        keywords = _KEYWORDS["en"].get(category, ()) + _KEYWORDS["my"].get(category, ())
-        if any(kw.lower() in lowered for kw in keywords):
-            found.append(category)
-    return found
+    return list(detect_evidence(text))
+
+
+# Short, non-diagnostic explanations shown per possible category.
+CATEGORY_EXPLANATIONS: dict[str, dict[str, str]] = {
+    "en": {
+        "physical": "Being hit, kicked, choked or otherwise hurt can be physical abuse.",
+        "emotional": "Threats, insults, humiliation or fear can be emotional abuse.",
+        "sexual": "Forcing, pressuring or continuing sexual activity without consent can be sexual abuse.",
+        "economic": "Controlling money, work or essentials can be economic abuse.",
+        "digital": "Checking your phone, demanding passwords or tracking you can be digital abuse.",
+        "coercive_control": "Rules, permission demands and isolation can be coercive control.",
+    },
+    "my": {
+        "physical": "ရိုက်ခြင်း၊ ကန်ခြင်း၊ လည်ပင်းညှစ်ခြင်း သို့မဟုတ် ထိခိုက်စေခြင်းသည် ရုပ်ပိုင်းဆိုင်ရာ အလွဲသုံးစားပြုမှု ဖြစ်နိုင်ပါသည်။",
+        "emotional": "ခြိမ်းခြောက်ခြင်း၊ ဆဲဆိုခြင်း၊ အရှက်ခွဲခြင်း သို့မဟုတ် ကြောက်ရွံ့စေခြင်းသည် စိတ်ပိုင်းဆိုင်ရာ အလွဲသုံးစားပြုမှု ဖြစ်နိုင်ပါသည်။",
+        "sexual": "သဘောတူညီမှုမရှိဘဲ အတင်းအကျပ် ဖိအားပေး လိင်ပိုင်းဆိုင်ရာ ပြုမူခြင်းသည် လိင်ပိုင်းဆိုင်ရာ အလွဲသုံးစားပြုမှု ဖြစ်နိုင်ပါသည်။",
+        "economic": "ငွေ၊ အလုပ် သို့မဟုတ် မရှိမဖြစ်ပစ္စည်းများကို ထိန်းချုပ်ခြင်းသည် စီးပွားရေးပိုင်းဆိုင်ရာ အလွဲသုံးစားပြုမှု ဖြစ်နိုင်ပါသည်။",
+        "digital": "ဖုန်းစစ်ဆေးခြင်း၊ စကားဝှက်တောင်းခြင်း သို့မဟုတ် ခြေရာခံခြင်းသည် ဒစ်ဂျစ်တယ် အလွဲသုံးစားပြုမှု ဖြစ်နိုင်ပါသည်။",
+        "coercive_control": "စည်းကမ်းချမှတ်ခြင်း၊ ခွင့်ပြုချက်တောင်းခိုင်းခြင်းနှင့် ခွဲခြားထားခြင်းသည် ထိန်းချုပ်မှုဖြင့် ဖိနှိပ်ခြင်း ဖြစ်နိုင်ပါသည်။",
+    },
+}
+
+
+def build_assessment(
+    evidence: dict[str, list[str]], other: list[str], language: str
+) -> dict:
+    """Structured, renderer-friendly assessment.
+
+    categories: possible types with matched behaviors + a plain explanation.
+    other_possible_categories: types we are unsure about (e.g. answered
+    'Not sure', or the adaptive follow-up question) — uncertainty is shown,
+    never hidden. This is not a diagnosis, a legal decision, or a danger score.
+    """
+    lang = "my" if language == "my" else "en"
+    explanations = CATEGORY_EXPLANATIONS[lang]
+    return {
+        "categories": [
+            {
+                "type": category,
+                "indicators": list(indicators)[:3],
+                "explanation": explanations.get(category, ""),
+            }
+            for category, indicators in evidence.items()
+        ],
+        "other_possible_categories": [c for c in dict.fromkeys(other) if c not in evidence][:2],
+    }
 
 
 def _join(items: list[str], language: str) -> str:

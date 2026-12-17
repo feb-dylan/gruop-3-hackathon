@@ -153,10 +153,24 @@ def quiz_for(language: str) -> dict:
     }
 
 
-def assess(category: str, answers: list[str]) -> dict:
+def assess(category: str, answers: list[str], language: str = "en") -> dict:
     """answers: list of 'yes' | 'no' | 'unsure' | 'skip' aligned with the category quiz."""
+    from app.support import build_assessment
+
+    lang = "my" if language == "my" else "en"
     indicators = [category] if any(a == "yes" for a in answers) else []
-    return {"indicators": indicators, "next_steps": NEXT_STEPS.get(category, [])}
+    yes_questions = [
+        question
+        for question, answer in zip(QUIZ[lang].get(category, []), answers)
+        if answer == "yes"
+    ]
+    evidence = {category: yes_questions[:3]} if indicators else {}
+    other = [category] if "unsure" in answers else []
+    return {
+        "indicators": indicators,
+        "next_steps": NEXT_STEPS.get(category, []),
+        "assessment": build_assessment(evidence, other, lang),
+    }
 
 
 def safety_check(answers: list[str]) -> dict:
@@ -260,25 +274,33 @@ def triage(text: str = "", scenario_ids: list[str] | None = None, known_categori
     and previously confirmed categories. Returns indicators + next steps and
     at most ONE adaptive follow-up question (first unsignalled priority category).
     """
-    from app.support import detect_indicators
+    from app.support import build_assessment, detect_evidence
 
     lang = "my" if language == "my" else "en"
     cats: list[str] = []
+    evidence: dict[str, list[str]] = {}
 
-    def add(cat: str) -> None:
+    def add(cat: str, why: list[str] | None = None) -> None:
         if cat in CATEGORIES and cat not in cats:
             cats.append(cat)
+        if cat in CATEGORIES and why:
+            evidence.setdefault(cat, [])
+            for item in why:
+                if item not in evidence[cat]:
+                    evidence[cat].append(item)
 
-    for cat in detect_indicators(text, lang) if text else []:
-        add(cat)
+    if text:
+        for cat, hits in detect_evidence(text).items():
+            add(cat, hits)
+    card_text = {card["id"]: card for card in SCENARIO_CARDS["en"]}
     for sid in scenario_ids or []:
         if sid in _CARD_CATEGORY:
-            add(_CARD_CATEGORY[sid])
+            add(_CARD_CATEGORY[sid], [card_text[sid]["text"]])
     for cat in known_categories or []:
         add(cat)
     checker = checker or {}
     if checker.get("password_shared") or checker.get("location_forced"):
-        add("digital")
+        add("digital", ["device/password or location control reported earlier in the Digital Safety checker"])
 
     next_steps: list[str] = []
     for cat in cats:
@@ -292,7 +314,16 @@ def triage(text: str = "", scenario_ids: list[str] | None = None, known_categori
             followup = {"category": cat, "question": QUIZ[lang][cat][0]}
             break
 
-    return {"indicators": cats, "next_steps": next_steps, "followup": followup}
+    return {
+        "indicators": cats,
+        "next_steps": next_steps,
+        "followup": followup,
+        "assessment": build_assessment(
+            {cat: evidence.get(cat, []) for cat in cats},
+            [followup["category"]] if followup else [],
+            lang,
+        ),
+    }
 
 
 # --- Safe Steps: one thing at a time, in a safe order -------------------------

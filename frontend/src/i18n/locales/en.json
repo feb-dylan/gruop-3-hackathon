@@ -337,6 +337,7 @@
     "actionCase": "Send my case",
     "moreOptions": "More options",
     "preparingSteps": "Preparing your steps…",
+    "assessmentTitle": "What I noticed",
     "resultSome": "Some of your answers match signs that can appear in this situation:",
     "resultNone": "None of these specific signs stood out. You may still be experiencing abuse — only you know your situation. Talking to the assistant or a support service can still help.",
     "nextSteps": "Suggested next steps:",
@@ -588,5 +589,28 @@
     "pinSaved": "PIN saved.",
     "pinRemoved": "PIN removed.",
     "forgotHint": "Forgot your PIN? Clearing this browser's site data resets it — but the journal and safety plan on this device will be erased."
+  },
+  "assessment": {
+    "title": "What I noticed",
+    "whatMatched": "Behaviors that matched:",
+    "otherPossible": "Also possible, but not enough information yet",
+    "nothingMatched": "Nothing specific matched yet. That does not mean nothing is wrong — tell me more in your own words, or use the questions.",
+    "notDiagnosis": "This is not a diagnosis, a legal decision, or a danger score. Only you know your situation."
+  },
+  "whatNow": {
+    "title": "What would you like to do now?",
+    "intro": "You are in control. You can change your mind at any time.",
+    "safety": "I want to understand my safety",
+    "safetyDesc": "Explore your situation and possible risks.",
+    "rights": "I want to know my rights",
+    "rightsDesc": "Understand laws and protections.",
+    "talk": "I want someone to talk to",
+    "talkDesc": "Find a trusted helper or support organisation.",
+    "plan": "I want to make a safety plan",
+    "planDesc": "Practical steps that fit your situation.",
+    "record": "I just want to record my experience",
+    "recordDesc": "Save it privately in My Journey.",
+    "listen": "I just want someone to listen",
+    "listenDesc": "I am not ready to take action."
   }
 }

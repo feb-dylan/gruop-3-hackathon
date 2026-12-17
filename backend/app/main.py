@@ -25,7 +25,14 @@ from pydantic import BaseModel, Field
 
 from app import db
 from app.quiz import assess, build_safe_steps, quiz_for, safety_check, scenario_cards, triage
-from app.support import SUGGESTIONS, build_reply, detect_immediate_danger, detect_indicators
+from app.support import (
+    SUGGESTIONS,
+    build_assessment,
+    build_reply,
+    detect_evidence,
+    detect_immediate_danger,
+    detect_indicators,
+)
 
 FRONTEND_DIST = Path(__file__).resolve().parent.parent.parent / "frontend" / "dist"
 
@@ -71,6 +78,7 @@ class ChatResponse(BaseModel):
     suggestions: list[str]
     urgent: bool
     knowledge: list[KnowledgeHit] = []
+    assessment: dict = {}
     demo: bool = True
 
 
@@ -101,6 +109,7 @@ def support_chat(body: ChatRequest) -> ChatResponse:
         suggestions=SUGGESTIONS[body.language],
         urgent=detect_immediate_danger(body.text),
         knowledge=[KnowledgeHit(**hit) for hit in knowledge_hits],
+        assessment=build_assessment(detect_evidence(body.text), [], body.language),
     )
 
 
@@ -121,11 +130,12 @@ def support_quiz(language: str = "en") -> dict:
 class AssessRequest(BaseModel):
     category: str
     answers: list[str] = Field(default_factory=list)
+    language: str = Field(default="en", pattern="^(en|my)$")
 
 
 @app.post("/api/support/assess")
 def support_assess(body: AssessRequest) -> dict:
-    return assess(body.category, body.answers)
+    return assess(body.category, body.answers, body.language)
 
 
 class SafetyCheckRequest(BaseModel):
@@ -148,7 +158,6 @@ class TriageRequest(BaseModel):
     known_categories: list[str] = Field(default_factory=list)
     checker: dict = Field(default_factory=dict)
     language: str = Field(default="en", pattern="^(en|my)$")
-
 
 @app.post("/api/support/triage")
 def support_triage(body: TriageRequest) -> dict:
