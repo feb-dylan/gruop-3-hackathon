@@ -401,7 +401,8 @@
       "understand": "Understand",
       "next": "Next steps",
       "current": "You are now at step {{step}}."
-    }
+    },
+    "backToSteps": "Back to my next steps"
   },
   "rights2": {
     "searchHomePlaceholder": "Search laws — e.g. digital abuse",
@@ -502,7 +503,7 @@
   },
   "cases": {
     "sendCase": "Send this case to support",
-    "sendCaseHint": "Only what you write here is sent. Your journal, photos, and chat history are never shared. A support/police officer can review it.",
+    "sendCaseHint": "Only what you write here is sent. Your journal, photos, and chat history are never shared. A support officer can review it.",
     "category": "Category",
     "catGeneral": "General",
     "urgency": "Urgency",
@@ -510,7 +511,7 @@
     "urgencyUrgent": "Urgent — I may not be safe",
     "summaryLabel": "What happened? (your words)",
     "contactLabel": "How should we contact you? (optional)",
-    "consentLabel": "I consent to send this case to the support/police dashboard.",
+    "consentLabel": "I consent to send this case to the support desk.",
     "consentPolice": "I consent to share this case with police when the helper prepares a referral packet.",
     "consentMedical": "I consent to share the medical details I included in this form.",
     "fields": {
@@ -562,7 +563,7 @@
     "needSummary": "Write at least a short sentence about what happened (10+ characters) before sending."
   },
   "admin": {
-    "title": "Police Support Desk",
+    "title": "Support Desk",
     "subtitle": "Cases women chose to send for support. The helper reviews, messages her back, and prepares a police packet only with her consent. Chat transcripts and journals are never shown here.",
     "forbidden": "This page is for the support/police admin account only.",
     "loginFirst": "Log in with the admin account to open the dashboard.",
@@ -575,11 +576,11 @@
     "statusReviewing": "Reviewing",
     "statusNeedsInfo": "Needs information",
     "statusInfoProvided": "Info provided",
-    "statusPacketReady": "Police packet ready",
+    "statusPacketReady": "Referral packet ready",
     "replyLabel": "Message to survivor",
     "sendReply": "Send message",
-    "preparePacket": "Prepare police packet",
-    "packetTitle": "Police packet",
+    "preparePacket": "Prepare referral packet",
+    "packetTitle": "Referral packet",
     "downloadPacket": "Download packet (.md)",
     "threadTitle": "Messages",
     "fromHelper": "Helper",
@@ -607,7 +608,7 @@
     "verifyHelper": "Verify",
     "blockHelper": "Block",
     "viewLetter": "View NGO letter",
-    "useDesk": "Supporter accounts use the Police Support Desk: read reports from users, reply and guide them, and take actions on each case. Survivor settings are not needed for this account.",
+    "useDesk": "Supporter accounts use the Support Desk: read reports from users, reply and guide them, and take actions on each case. Survivor settings are not needed for this account.",
     "refresh": "Refresh"
   },
   "mycase": {
@@ -620,7 +621,7 @@
     "replyLabel": "Message to your helper",
     "sendReply": "Send message",
     "noCases": "You have not sent a case yet.",
-    "packetTitle": "Police packet (prepared by your helper)",
+    "packetTitle": "Referral packet (prepared by your supporter)",
     "receiptTitle": "Your case receipt — keep it safe",
     "savedReceipts": "Saved on this device"
   },

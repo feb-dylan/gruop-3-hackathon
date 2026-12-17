@@ -390,10 +390,14 @@ def _seed_admin() -> None:
         existing = conn.execute("SELECT id FROM users WHERE username = ?", (username,)).fetchone()
         if existing:
             conn.execute("UPDATE users SET role = 'police' WHERE id = ?", (existing["id"],))
+            conn.execute(
+                "UPDATE users SET display_name = 'Support Officer' WHERE id = ? AND display_name = 'Police Support'",
+                (existing["id"],),
+            )
         else:
             cur = conn.execute(
                 "INSERT INTO users (username, password_hash, display_name, role) VALUES (?, ?, ?, 'police')",
-                (username, _hash_password(password), "Police Support"),
+                (username, _hash_password(password), "Support Officer"),
             )
             conn.execute("INSERT INTO profiles (user_id) VALUES (?)", (cur.lastrowid,))
         conn.commit()

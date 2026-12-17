@@ -677,9 +677,9 @@ export function SupportPage() {
 
       <section
           aria-label={t('blind.voiceMode')}
-          className="mt-4 rounded-2xl bg-teal-900 p-5 text-white shadow"
+          className="mt-4 rounded-2xl bg-white p-4 shadow ring-1 ring-stone-200"
         >
-          <h2 className="text-xl font-extrabold">
+          <h2 className="text-lg font-bold">
             {t('blind.voiceMode')} ({lang === 'en' ? 'English' : 'မြန်မာ'})
           </h2>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -695,7 +695,7 @@ export function SupportPage() {
                   void recorder.start()
                 }
               }}
-              className={`touch-target min-h-[4rem] flex-1 rounded-2xl px-8 py-4 text-2xl font-extrabold text-white ${
+              className={`touch-target inline-flex items-center rounded-xl px-4 py-2 text-base font-bold text-white ${
                 recorder.status === 'recording' ? 'bg-red-700 hover:bg-red-800' : 'bg-teal-800 hover:bg-teal-900'
               } disabled:opacity-50`}
             >
@@ -705,17 +705,17 @@ export function SupportPage() {
               <button
                 type="button"
                 onClick={stopSpeaking}
-                className="touch-target rounded-2xl bg-white px-6 py-3 text-lg font-extrabold text-teal-950 hover:bg-stone-100"
+                className="touch-target rounded-xl bg-stone-100 px-4 py-2 text-base font-bold text-teal-950 hover:bg-stone-200"
               >
                 ⏹ {t('blind.stopSpeaking')}
               </button>
             )}
           </div>
-          <p role="status" aria-live="polite" className="mt-2 min-h-[1.75rem] text-lg font-bold">
+          <p role="status" aria-live="polite" className="mt-2 min-h-[1.75rem] text-base font-bold">
             {voiceStatus}
           </p>
           {voiceReady === false && (
-            <p className="mt-1 font-bold text-amber-200">{t('blind.voiceUnavailable')}</p>
+            <p className="mt-1 font-bold text-amber-800">{t('blind.voiceUnavailable')}</p>
           )}
           <audio ref={audioRef} className="sr-only" aria-hidden="true" tabIndex={-1} />
         </section>
@@ -1262,6 +1262,13 @@ export function SupportPage() {
             </button>
             <button
               type="button"
+              onClick={openCaseFormAndGoChat}
+              className="touch-target rounded-2xl bg-rose-700 px-6 py-3 text-lg font-extrabold text-white hover:bg-rose-800"
+            >
+              🛡️ {t('supportFlow.actionCase')}
+            </button>
+            <button
+              type="button"
               onClick={restart}
               className="touch-target rounded-2xl bg-white px-6 py-3 text-lg font-bold ring-2 ring-stone-400 hover:bg-stone-100"
             >
@@ -1297,6 +1304,15 @@ export function SupportPage() {
               >
                 ↺ {t('supportFlow.restart')}
               </button>
+              {result && (
+                <button
+                  type="button"
+                  onClick={() => setStage('result')}
+                  className="touch-target rounded-xl bg-stone-200 px-4 py-2 font-bold hover:bg-stone-300"
+                >
+                  ← {t('supportFlow.backToSteps')}
+                </button>
+              )}
             </div>
           </div>
 
@@ -1495,7 +1511,7 @@ export function SupportPage() {
             </button>
           </form>
 
-        {messages.length > 0 && (
+        {(
           <div id="case-form" className="mt-4 rounded-2xl bg-white p-5 shadow">
             {!showCaseForm ? (
               <button

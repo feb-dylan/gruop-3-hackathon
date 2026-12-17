@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes } from 'react-router'
+import { useEffect } from 'react'
+import { Navigate, Route, Routes, useLocation } from 'react-router'
 
 import { Layout } from './components/Layout'
 import { PinGate } from './components/PinGate'
@@ -17,9 +18,26 @@ import { SafetyPlanPage } from './pages/SafetyPlanPage'
 import { SupportPage } from './pages/SupportPage'
 import { AppProvider } from './state'
 
+/** On every page change: start at the top and put focus on the page headline,
+ *  so keyboard and screen-reader users hear where they arrived instead of the
+ *  previous page's leftover content. */
+function RouteChangeFocus() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    window.scrollTo(0, 0)
+    const heading = document.querySelector<HTMLElement>('main h1')
+    if (heading) {
+      heading.setAttribute('tabindex', '-1')
+      heading.focus({ preventScroll: true })
+    }
+  }, [pathname])
+  return null
+}
+
 export default function App() {
   return (
     <AppProvider>
+      <RouteChangeFocus />
       <Routes>
         <Route element={<Layout />}>
           <Route path="/" element={<LandingPage />} />

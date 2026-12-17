@@ -41,7 +41,7 @@ export function AdminPage() {
   const [error, setError] = useState(false)
   const [helpers, setHelpers] = useState<AdminHelper[]>([])
 
-  const isAdmin = user?.role === 'admin'
+  const isAdmin = user?.role === 'police'
 
   async function load() {
     setLoading(true)
@@ -150,7 +150,7 @@ export function AdminPage() {
   if (!user) {
     return (
       <div className="rounded-2xl bg-white p-6 shadow">
-        <h1 className="text-2xl font-extrabold">🛡{t('admin.title')}</h1>
+        <h1 className="text-2xl font-extrabold">{t('admin.title')}</h1>
         <p className="mt-2 text-lg">{t('admin.loginFirst')}</p>
         <Link
           to="/login"
@@ -165,7 +165,7 @@ export function AdminPage() {
   if (!isAdmin) {
     return (
       <div className="rounded-2xl bg-white p-6 shadow">
-        <h1 className="text-2xl font-extrabold">🛡{t('admin.title')}</h1>
+        <h1 className="text-2xl font-extrabold">{t('admin.title')}</h1>
         <p className="mt-2 text-lg font-bold text-red-900" role="alert">
           {t('admin.forbidden')}
         </p>
@@ -181,7 +181,7 @@ export function AdminPage() {
 
   return (
     <div>
-      <h1 className="text-3xl font-extrabold">🛡{t('admin.title')}</h1>
+      <h1 className="text-3xl font-extrabold">{t('admin.title')}</h1>
       <p className="mt-2 max-w-3xl text-lg">{t('admin.subtitle')}</p>
 
       <ul className="mt-4 grid gap-3 sm:grid-cols-3" aria-label={t('admin.title')}>
