@@ -86,9 +86,14 @@ npm run dev                    http://localhost:5173
 
 The Vite dev server proxies `/api` to `http://localhost:8000`.
 
-Optional AI: set `LLM_API_KEY` (and optionally `LLM_BASE_URL` / `LLM_MODEL`)
-in `backend/.env` (see `.env.example`). Without a key the support chat uses
-built-in rule-based guidance, so the demo works offline too.
+Optional AI (SEA-LION recommended): set `LLM_API_KEY` in `backend/.env`
+(see `.env.example` — defaults to SEA-LION's free OpenAI-compatible API).
+With a key, AI Support replies are phrased by the LLM over the detected
+patterns + knowledge excerpts; indicators, urgent flags and citations stay
+deterministic, and any LLM failure falls back to rule-based guidance.
+Without a key the demo works offline. Privacy: only chat text typed into
+AI Support is ever sent to the provider — journal, media, profile and
+checker answers never leave the device/server settings described above.
 
 ## Try the prototype (demo data)
 

@@ -79,14 +79,28 @@ def support_chat(body: ChatRequest) -> ChatResponse:
     indicators = detect_indicators(body.text, body.language)
     from app.knowledge import search_knowledge
 
+    knowledge_hits = search_knowledge(body.text, body.language, indicators)
+    reply = build_reply(indicators, body.language)
+    # Optional LLM phrasing (SEA-LION via env key). Deterministic safety layer
+    # above always applies; any LLM failure falls back to the template reply.
+    try:
+        from app import llm
+
+        if llm.is_configured():
+            reply = llm.generate_reply(
+                user_text=body.text,
+                language=body.language,
+                indicators=indicators,
+                knowledge=knowledge_hits,
+            )
+    except Exception:
+        pass  # fall back to template reply — chat must never die
     return ChatResponse(
-        reply=build_reply(indicators, body.language),
+        reply=reply,
         indicators=indicators,
         suggestions=SUGGESTIONS[body.language],
         urgent=detect_immediate_danger(body.text),
-        knowledge=[
-            KnowledgeHit(**hit) for hit in search_knowledge(body.text, body.language, indicators)
-        ],
+        knowledge=[KnowledgeHit(**hit) for hit in knowledge_hits],
     )
 
 
