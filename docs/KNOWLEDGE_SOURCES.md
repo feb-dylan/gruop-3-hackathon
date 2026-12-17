@@ -68,6 +68,33 @@ Still wanted (future batches): Burmese official PDFs with clean text
 (MLIS Burmese PDFs OCR poorly), Supreme Court judgment PDFs (sample cases),
 NNEDV/WHO safety-planning guides, UN Women VAW handbook excerpts.
 
+## Burmese batch attempt (2026-12-17) — blocked sources, manual path
+
+Goal was to grow the Burmese KB (still 25 chunks from team `Laws.txt`).
+Every programmatic route failed for an honest, recorded reason:
+
+| Attempt | Result |
+|---|---|
+| MLIS law pages (Penal Code Sn=16636, Telecom Sn=1075, amendment Sn=19176) via urllib/curl/webfetch | Connection reset / transport error — MLIS blocks automated clients from this network |
+| MIMU "Protect from Violence (MMR)" PDF text layer | **Zawgyi** (myanmartools probability 1.0) — rejected and deleted per Unicode-only policy |
+| UNFPA GBV Pocket Guide (Burmese, scanned PDF) | OCR produced 42k chars but two-column layout interleaves/garbles — not citable, not ingested |
+| Gender Glossary Myanmar (scanned) | Multi-column OCR interleaved/garbled — not ingested |
+| Korean World Law mirror of Penal Code translation | Korean text, wrong language — discarded |
+| ILO NATLEX Burmese Child Rights PDF | Cloudflare challenge page, not the PDF |
+
+**Manual path (works in a normal browser, ~5 minutes):** open each MLIS law
+page below, click the **Word file download** button (cleanest text), save to
+Downloads, then tell the developer the filenames to ingest:
+
+- Penal Code (latest, 24.08.2021): https://mlis.gov.mm/mLsView.do?lawordSn=16636
+- Telecommunications Law (Burmese): https://mlis.gov.mm/mLsView.do?lawordSn=1075
+- Telecom amendment 2017: https://mlis.gov.mm/mLsView.do?lawordSn=19176
+
+Alternative that already works: team-written Burmese summaries in the
+`Laws.txt` style (clean Myanmar Unicode `.txt`/`.docx`) ingest immediately.
+Burmese official PDFs downloaded manually should be checked for Zawgyi
+(myanmartools `get_zawgyi_probability >= 0.8` => reject) before ingestion.
+
 ## Flags for the team
 
 1. **`Sexual Abuse.docx` §376**: the heading in the source file reads
