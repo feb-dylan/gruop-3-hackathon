@@ -72,3 +72,13 @@ toggles (helper / police / medical details), preferred language.
   retrieval for guests, rate limits, consent audit trail
 - Feedback loop: helper marks which KB answers helped (no survivor PII) to
   improve Burmese coverage; ethnic-language expansion after Burmese is solid
+
+## Privacy/sync decision (2026-12-17, user-confirmed)
+
+**Device-only kept.** Journal (+media), Safety Plan, Digital checker and chat
+history live only in her browser/device. Login syncs only profile/preferences
+and submitted cases (+ helper thread). Rationale: an abuser who obtains her
+account still cannot read her journal from the server. Portability is via
+her own exports (journal `.md`, checklist `.md`) carried by her to a trusted
+person/USB. The helper can act only on cases she explicitly submits/consents
+to share — never on chats, journals, or checker answers.
