@@ -24,7 +24,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from app import db
-from app.quiz import assess, quiz_for, safety_check
+from app.quiz import assess, quiz_for, safety_check, scenario_cards, triage
 from app.support import SUGGESTIONS, build_reply, detect_immediate_danger, detect_indicators
 
 FRONTEND_DIST = Path(__file__).resolve().parent.parent.parent / "frontend" / "dist"
@@ -121,6 +121,24 @@ class SafetyCheckRequest(BaseModel):
 @app.post("/api/support/safety-check")
 def support_safety_check(body: SafetyCheckRequest) -> dict:
     return safety_check(body.answers)
+
+
+@app.get("/api/support/scenario-cards")
+def support_scenario_cards(language: str = "en") -> dict:
+    return scenario_cards(language)
+
+
+class TriageRequest(BaseModel):
+    text: str = ""
+    scenario_ids: list[str] = Field(default_factory=list)
+    known_categories: list[str] = Field(default_factory=list)
+    checker: dict = Field(default_factory=dict)
+    language: str = Field(default="en", pattern="^(en|my)$")
+
+
+@app.post("/api/support/triage")
+def support_triage(body: TriageRequest) -> dict:
+    return triage(body.text, body.scenario_ids, body.known_categories, body.checker, body.language)
 
 
 # --- Legal knowledge (DB-backed, sourced) ------------------------------------

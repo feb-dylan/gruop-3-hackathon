@@ -75,6 +75,36 @@ def test_safety_check_gate():
     assert "not_safe_now" in skipped["messages"]
 
 
+def test_scenario_cards_cover_all_categories():
+    cards = client.get("/api/support/scenario-cards", params={"language": "my"}).json()["cards"]
+    assert len(cards) == 12
+    assert {c["category"] for c in cards} == {
+        "physical", "emotional", "sexual", "economic", "digital", "coercive_control"
+    }
+
+
+def test_triage_merges_story_scenarios_and_checker():
+    story = client.post(
+        "/api/support/triage",
+        json={
+            "text": "My husband keeps asking for my Facebook password and checks everyone I talk to.",
+            "scenario_ids": ["physical-hits"],
+            "checker": {"password_shared": True, "location_forced": False},
+            "language": "en",
+        },
+    ).json()
+    assert "digital" in story["indicators"]
+    assert "physical" in story["indicators"]
+    assert story["followup"] is not None
+    assert story["next_steps"]
+
+    known = client.post(
+        "/api/support/triage",
+        json={"known_categories": ["digital", "physical"], "language": "en"},
+    ).json()
+    assert set(known["indicators"]) == {"digital", "physical"}
+
+
 def test_auth_register_profile_login_logout():
     username = f"user_{uuid.uuid4().hex[:8]}"
     r = client.post("/api/auth/register", json={"username": username, "password": "correct-horse-1"})

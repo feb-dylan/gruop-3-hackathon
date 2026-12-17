@@ -8,13 +8,18 @@ import {
   answerLanguage,
   assessQuiz,
   fetchQuiz,
+  fetchScenarioCards,
   safetyCheck,
   sendSupportChat,
+  submitTriage,
   type AssessResult,
   type ChatResult,
   type QuizData,
   type SafetyResult,
+  type ScenarioCard,
+  type TriageResult,
 } from '../lib/api'
+import { load, STORAGE_KEYS } from '../lib/storage'
 import { fetchSpeechCapabilities, splitForSpeech, synthesizeSpeech, transcribeAudio, unlockAudio } from '../lib/speech'
 import { stopGuideVoice } from '../services/guideVoice'
 import { useApp } from '../state'
@@ -44,7 +49,7 @@ const NEXT_STEP_ROUTES: Record<string, { to: string; labelKey: string }> = {
 
 const CHAT_SUGGESTION_LINKS = ['/safety-plan', '/digital-safety', '/journal', '/help'] as const
 
-type Stage = 'safety' | 'categories' | 'quiz' | 'result' | 'chat'
+type Stage = 'safety' | 'doors' | 'story' | 'scenarios' | 'categories' | 'quiz' | 'result' | 'chat'
 type AnswerValue = 'yes' | 'no' | 'unsure' | 'skip'
 
 export function SupportPage() {
@@ -203,6 +208,13 @@ export function SupportPage() {
   const [result, setResult] = useState<AssessResult | null>(null)
   const [safetyAnswers, setSafetyAnswers] = useState<AnswerValue[]>([])
   const [safetyResult, setSafetyResult] = useState<SafetyResult | null>(null)
+  const [storyText, setStoryText] = useState('')
+  const [cards, setCards] = useState<ScenarioCard[]>([])
+  const [selectedCards, setSelectedCards] = useState<string[]>([])
+  const [triageCats, setTriageCats] = useState<string[]>([])
+  const [followup, setFollowup] = useState<TriageResult['followup']>(null)
+  const [followupsDone, setFollowupsDone] = useState(0)
+  const [quizIndex, setQuizIndex] = useState(0)
 
   const [messages, setMessages] = useState<Message[]>([])
   const [draft, setDraft] = useState(initialAsk)
@@ -214,6 +226,9 @@ export function SupportPage() {
     fetchQuiz(lang)
       .then((d) => alive && setQuiz(d))
       .catch(() => alive && setQuiz(null))
+    fetchScenarioCards(lang)
+      .then((d) => alive && setCards(d.cards))
+      .catch(() => alive && setCards([]))
     return () => {
       alive = false
     }
@@ -222,10 +237,12 @@ export function SupportPage() {
   const questions = category && quiz ? (quiz.questions[category] ?? []) : []
   const allAnswered = questions.length > 0 && answers.length === questions.length && answers.every(Boolean)
   const safetyQuestions = quiz?.safety_questions ?? []
+  // Short safety essentials (A1 safe now, A5 urgent medical, A6 safe device by
+  // original index [0,4,5]) — the low-question hybrid gate. Full A2-A4/A7-A8
+  // still apply server-side via 'skip' defaults.
+  const ESSENTIAL_INDICES = [0, 4, 5]
   const allSafetyAnswered =
-    safetyQuestions.length > 0 &&
-    safetyAnswers.length === safetyQuestions.length &&
-    safetyAnswers.every(Boolean)
+    safetyQuestions.length >= 6 && ESSENTIAL_INDICES.every((i) => Boolean(safetyAnswers[i]))
 
   function restart() {
     setStage('safety')
@@ -234,6 +251,12 @@ export function SupportPage() {
     setResult(null)
     setSafetyAnswers([])
     setSafetyResult(null)
+    setStoryText('')
+    setSelectedCards([])
+    setTriageCats([])
+    setFollowup(null)
+    setFollowupsDone(0)
+    setQuizIndex(0)
     setAssessError(false)
   }
 
@@ -241,9 +264,10 @@ export function SupportPage() {
     if (pendingCategory) {
       setCategory(pendingCategory)
       setAnswers([])
+      setQuizIndex(0)
       setStage('quiz')
     } else {
-      setStage('categories')
+      setStage('doors')
     }
   }
 
@@ -251,7 +275,8 @@ export function SupportPage() {
     if (!allSafetyAnswered) return
     setAssessError(false)
     try {
-      const checked = await safetyCheck(safetyAnswers)
+      const answers8 = Array.from({ length: 8 }, (_, i) => safetyAnswers[i] ?? 'skip')
+      const checked = await safetyCheck(answers8)
       setSafetyResult(checked)
       if (checked.safe_to_continue) goToCategories()
     } catch {
@@ -260,12 +285,74 @@ export function SupportPage() {
   }
 
   async function submitQuiz() {
-    if (!allAnswered) return
+    // Early stop: one Yes is enough to flag the category — no need to endure all 6.
+    if (!allAnswered && !answers.includes('yes')) return
     setAssessError(false)
     try {
       const assessed = await assessQuiz(category, answers)
       setResult(assessed)
       setStage('result')
+    } catch {
+      setAssessError(true)
+    }
+  }
+
+  function checkerSignals() {
+    const stored = load<Record<string, string>>(STORAGE_KEYS.digital, {})
+    return { password_shared: stored.q7 === 'no', location_forced: stored.q3 === 'no' }
+  }
+
+  function applyTriage(res: TriageResult) {
+    setTriageCats(res.indicators)
+    setResult({ indicators: res.indicators, next_steps: res.next_steps })
+    setFollowup(res.followup)
+    setStage('result')
+  }
+
+  async function submitStory() {
+    if (!storyText.trim()) return
+    setAssessError(false)
+    try {
+      applyTriage(
+        await submitTriage({ text: storyText.trim(), checker: checkerSignals(), language: lang }),
+      )
+    } catch {
+      setAssessError(true)
+    }
+  }
+
+  async function submitScenarios() {
+    if (selectedCards.length === 0) return
+    setAssessError(false)
+    try {
+      applyTriage(
+        await submitTriage({
+          scenario_ids: selectedCards,
+          checker: checkerSignals(),
+          language: lang,
+        }),
+      )
+    } catch {
+      setAssessError(true)
+    }
+  }
+
+  async function answerFollowup(value: AnswerValue) {
+    if (!followup) return
+    const cats =
+      value === 'yes' && !triageCats.includes(followup.category)
+        ? [...triageCats, followup.category]
+        : triageCats
+    const doneCount = followupsDone + 1
+    setFollowupsDone(doneCount)
+    try {
+      const res = await submitTriage({
+        known_categories: cats,
+        checker: checkerSignals(),
+        language: lang,
+      })
+      applyTriage(res)
+      if (doneCount >= 2) setFollowup(null)
     } catch {
       setAssessError(true)
     }
@@ -364,30 +451,33 @@ export function SupportPage() {
           </div>
           <p className="mt-2 max-w-3xl text-lg">{t('supportFlow.safetyDesc')}</p>
           <ol className="mt-4 space-y-3">
-            {safetyQuestions.map((question, idx) => (
-              <li key={idx} className="rounded-2xl bg-white p-4 shadow">
+            {ESSENTIAL_INDICES.map((origIdx, displayIdx) => {
+              const question = safetyQuestions[origIdx]
+              if (!question) return null
+              return (
+              <li key={origIdx} className="rounded-2xl bg-white p-4 shadow">
                 <p className="text-lg font-bold">
-                  {idx + 1}. {question}
+                  {displayIdx + 1}. {question}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label={question}>
                   {(['yes', 'no', 'unsure', 'skip'] as const).map((value) => (
                     <label
                       key={value}
                       className={`touch-target flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 font-bold ring-2 ${
-                        safetyAnswers[idx] === value
+                        safetyAnswers[origIdx] === value
                           ? 'bg-teal-800 text-white ring-teal-800'
                           : 'bg-white text-stone-800 ring-stone-300 hover:bg-stone-100'
                       }`}
                     >
                       <input
                         type="radio"
-                        name={`safety-${idx}`}
+                        name={`safety-${origIdx}`}
                         value={value}
-                        checked={safetyAnswers[idx] === value}
+                        checked={safetyAnswers[origIdx] === value}
                         onChange={() =>
                           setSafetyAnswers((prev) => {
                             const next = [...prev]
-                            next[idx] = value
+                            next[origIdx] = value
                             return next
                           })
                         }
@@ -404,7 +494,8 @@ export function SupportPage() {
                   ))}
                 </div>
               </li>
-            ))}
+              )
+            })}
           </ol>
           {!allSafetyAnswered && (
             <p className="mt-3 font-bold text-amber-900">{t('supportFlow.answerRequired')}</p>
@@ -458,6 +549,148 @@ export function SupportPage() {
         </section>
       )}
 
+      {stage === 'doors' && (
+        <section aria-label={t('supportFlow.doorsTitle')} className="mt-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-2xl font-bold">{t('supportFlow.doorsTitle')}</h2>
+            {askAnythingButton}
+          </div>
+          <ul className="mt-4 grid gap-3 sm:grid-cols-3">
+            <li>
+              <button
+                type="button"
+                onClick={() => setStage('story')}
+                className="h-full w-full rounded-2xl bg-white p-5 text-start shadow transition hover:shadow-lg"
+              >
+                <span aria-hidden="true" className="text-4xl">💬</span>
+                <span className="mt-2 block text-xl font-bold text-teal-900">{t('supportFlow.doorStory')}</span>
+                <span className="mt-1 block text-base">{t('supportFlow.doorStoryDesc')}</span>
+              </button>
+            </li>
+            <li>
+              <button
+                type="button"
+                onClick={() => setStage('scenarios')}
+                className="h-full w-full rounded-2xl bg-white p-5 text-start shadow transition hover:shadow-lg"
+              >
+                <span aria-hidden="true" className="text-4xl">👆</span>
+                <span className="mt-2 block text-xl font-bold text-teal-900">{t('supportFlow.doorScenarios')}</span>
+                <span className="mt-1 block text-base">{t('supportFlow.doorScenariosDesc')}</span>
+              </button>
+            </li>
+            <li>
+              <button
+                type="button"
+                onClick={() => setStage('categories')}
+                className="h-full w-full rounded-2xl bg-white p-5 text-start shadow transition hover:shadow-lg"
+              >
+                <span aria-hidden="true" className="text-4xl">❓</span>
+                <span className="mt-2 block text-xl font-bold text-teal-900">{t('supportFlow.doorQuestions')}</span>
+                <span className="mt-1 block text-base">{t('supportFlow.doorQuestionsDesc')}</span>
+              </button>
+            </li>
+          </ul>
+        </section>
+      )}
+
+      {stage === 'story' && (
+        <section aria-label={t('supportFlow.doorStory')} className="mt-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-2xl font-bold">💬 {t('supportFlow.doorStory')}</h2>
+            {askAnythingButton}
+          </div>
+          <label htmlFor="story-input" className="mt-4 block text-xl font-bold">
+            {t('supportFlow.storyHint')}
+          </label>
+          <textarea
+            id="story-input"
+            value={storyText}
+            onChange={(e) => setStoryText(e.target.value)}
+            rows={4}
+            className="mt-2 w-full rounded-2xl border-2 border-stone-400 bg-white px-4 py-3 text-lg"
+          />
+          {assessError && (
+            <p className="mt-3 rounded-xl bg-red-100 p-3 font-bold text-red-900" role="alert">
+              {t('support.error')}
+            </p>
+          )}
+          <div className="mt-4 flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={() => void submitStory()}
+              disabled={!storyText.trim()}
+              className="touch-target rounded-2xl bg-rose-700 px-6 py-3 text-lg font-extrabold text-white hover:bg-rose-800 disabled:opacity-50"
+            >
+              {t('supportFlow.storyContinue')} →
+            </button>
+            <button
+              type="button"
+              onClick={() => setStage('doors')}
+              className="touch-target rounded-2xl bg-white px-6 py-3 text-lg font-bold ring-2 ring-stone-400 hover:bg-stone-100"
+            >
+              ← {t('supportFlow.back')}
+            </button>
+          </div>
+        </section>
+      )}
+
+      {stage === 'scenarios' && (
+        <section aria-label={t('supportFlow.scenariosTitle')} className="mt-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-2xl font-bold">👆 {t('supportFlow.scenariosTitle')}</h2>
+            {askAnythingButton}
+          </div>
+          <p className="mt-2 text-lg">{t('supportFlow.scenariosHint')}</p>
+          <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+            {cards.map((card) => {
+              const selected = selectedCards.includes(card.id)
+              return (
+                <li key={card.id}>
+                  <button
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() =>
+                      setSelectedCards((prev) =>
+                        selected ? prev.filter((id) => id !== card.id) : [...prev, card.id],
+                      )
+                    }
+                    className={`touch-target flex h-full w-full items-center gap-2 rounded-2xl p-4 text-start text-lg font-bold shadow ring-2 transition ${
+                      selected
+                        ? 'bg-teal-800 text-white ring-teal-800'
+                        : 'bg-white text-stone-900 ring-stone-300 hover:bg-stone-100'
+                    }`}
+                  >
+                    <span aria-hidden="true">{selected ? '✅' : '🤚'}</span> {card.text}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+          {assessError && (
+            <p className="mt-3 rounded-xl bg-red-100 p-3 font-bold text-red-900" role="alert">
+              {t('support.error')}
+            </p>
+          )}
+          <div className="mt-4 flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={() => void submitScenarios()}
+              disabled={selectedCards.length === 0}
+              className="touch-target rounded-2xl bg-rose-700 px-6 py-3 text-lg font-extrabold text-white hover:bg-rose-800 disabled:opacity-50"
+            >
+              {t('supportFlow.scenariosDone')} →
+            </button>
+            <button
+              type="button"
+              onClick={() => setStage('doors')}
+              className="touch-target rounded-2xl bg-white px-6 py-3 text-lg font-bold ring-2 ring-stone-400 hover:bg-stone-100"
+            >
+              ← {t('supportFlow.back')}
+            </button>
+          </div>
+        </section>
+      )}
+
       {stage === 'categories' && (
         <section aria-label={t('supportFlow.chooseCategory')} className="mt-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -472,6 +705,7 @@ export function SupportPage() {
                   onClick={() => {
                     setCategory(c.code)
                     setAnswers([])
+                    setQuizIndex(0)
                     setStage('quiz')
                   }}
                   className="h-full w-full rounded-2xl bg-white p-5 text-start shadow transition hover:shadow-lg"
@@ -497,7 +731,11 @@ export function SupportPage() {
             {askAnythingButton}
           </div>
           <ol className="mt-4 space-y-3">
-            {questions.map((question, idx) => (
+            {questions[quizIndex] &&
+              (() => {
+                const question = questions[quizIndex]
+                const idx = quizIndex
+                return (
               <li key={idx} className="rounded-2xl bg-white p-4 shadow">
                 <p className="text-lg font-bold">
                   {idx + 1}. {question}
@@ -537,9 +775,13 @@ export function SupportPage() {
                   ))}
                 </div>
               </li>
-            ))}
+            )
+              })()}
           </ol>
-          {!allAnswered && (
+          <p className="mt-2 font-bold text-teal-900">
+            {t('supportFlow.questionOf', { n: quizIndex + 1, total: questions.length })}
+          </p>
+          {!answers[quizIndex] && (
             <p className="mt-3 font-bold text-amber-900">{t('supportFlow.answerRequired')}</p>
           )}
           {assessError && (
@@ -550,8 +792,26 @@ export function SupportPage() {
           <div className="mt-4 flex flex-wrap gap-3">
             <button
               type="button"
+              onClick={() => setQuizIndex((i) => Math.max(0, i - 1))}
+              disabled={quizIndex === 0}
+              className="touch-target rounded-2xl bg-white px-6 py-3 text-lg font-bold ring-2 ring-stone-400 hover:bg-stone-100 disabled:opacity-50"
+            >
+              ← {t('supportFlow.back')}
+            </button>
+            {quizIndex < questions.length - 1 && (
+              <button
+                type="button"
+                onClick={() => setQuizIndex((i) => Math.min(questions.length - 1, i + 1))}
+                disabled={!answers[quizIndex]}
+                className="touch-target rounded-2xl bg-teal-800 px-6 py-3 text-lg font-extrabold text-white hover:bg-teal-900 disabled:opacity-50"
+              >
+                {t('supportFlow.storyContinue')} →
+              </button>
+            )}
+            <button
+              type="button"
               onClick={() => void submitQuiz()}
-              disabled={!allAnswered}
+              disabled={!(allAnswered || answers.includes('yes'))}
               className="touch-target rounded-2xl bg-teal-800 px-6 py-3 text-lg font-extrabold text-white hover:bg-teal-900 disabled:opacity-50"
             >
               {t('supportFlow.seeResult')}
@@ -582,6 +842,30 @@ export function SupportPage() {
             </>
           ) : (
             <p className="text-lg">{t('supportFlow.resultNone')}</p>
+          )}
+          {followup && followupsDone < 2 && (
+            <div className="mt-5 rounded-2xl bg-amber-50 p-4 ring-2 ring-amber-300">
+              <h3 className="text-lg font-bold">{t('supportFlow.followupTitle')}</h3>
+              <p className="mt-1 text-lg font-bold">{followup.question}</p>
+              <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={followup.question}>
+                {(['yes', 'no', 'unsure', 'skip'] as const).map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => void answerFollowup(value)}
+                    className="touch-target rounded-xl bg-white px-4 py-2 font-bold ring-2 ring-stone-400 hover:bg-stone-100"
+                  >
+                    {value === 'yes'
+                      ? t('digital.yes')
+                      : value === 'no'
+                        ? t('digital.no')
+                        : value === 'unsure'
+                          ? t('digital.notSure')
+                          : t('supportFlow.preferNotToSay')}
+                  </button>
+                ))}
+              </div>
+            </div>
           )}
           <h2 className="mt-5 text-xl font-bold">{t('supportFlow.nextSteps')}</h2>
           <div className="mt-2 flex flex-wrap gap-2">

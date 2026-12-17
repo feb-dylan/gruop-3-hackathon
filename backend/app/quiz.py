@@ -198,3 +198,89 @@ def safety_check(answers: list[str]) -> dict:
         "messages": blockers,
         "notes": notes,
     }
+
+
+# --- Hybrid triage: story + tapped scenarios + reused checker signals -------
+# Low-question approach: learn from what she already told/tapped instead of
+# asking everything. Scenario cards are written in her own words (recognition
+# is easier than recall) and map 1:1 to indicator categories.
+
+SCENARIO_CARDS: dict[str, list[dict]] = {
+    "en": [
+        {"id": "physical-hits", "category": "physical", "text": "He hits or slaps me."},
+        {"id": "physical-locked", "category": "physical", "text": "I am locked in, or stopped from leaving."},
+        {"id": "emotional-insults", "category": "emotional", "text": "He shouts at me and calls me names every day."},
+        {"id": "emotional-afraid", "category": "emotional", "text": "I am afraid to disagree with him or say no."},
+        {"id": "sexual-forced", "category": "sexual", "text": "He forces sex even when I say no."},
+        {"id": "sexual-cannot-refuse", "category": "sexual", "text": "I cannot refuse sex safely."},
+        {"id": "economic-money", "category": "economic", "text": "He takes all the money; I must ask for essentials."},
+        {"id": "economic-work", "category": "economic", "text": "I am not allowed to work or earn money."},
+        {"id": "digital-passwords", "category": "digital", "text": "He demands my passwords and checks my phone."},
+        {"id": "digital-location", "category": "digital", "text": "I must share my live location all the time."},
+        {"id": "control-permission", "category": "coercive_control", "text": "I must ask permission to leave home or see anyone."},
+        {"id": "control-isolation", "category": "coercive_control", "text": "He decides who I can talk to."},
+    ],
+    "my": [
+        {"id": "physical-hits", "category": "physical", "text": "သူက ကျွန်မကို ရိုက်တယ် သို့မဟုတ် ပါးရိုက်တယ်။"},
+        {"id": "physical-locked", "category": "physical", "text": "ကျွန်မကို သော့ခတ်ထားသည် သို့မဟုတ် ထွက်ခွာခွင့် မပေးပါ။"},
+        {"id": "emotional-insults", "category": "emotional", "text": "သူက ကျွန်မကို နေ့တိုင်း အော်ဟစ်ပြီး ဆဲဆိုပါသည်။"},
+        {"id": "emotional-afraid", "category": "emotional", "text": "သူနှင့် သဘောမတူရန် သို့မဟုတ် ငြင်းဆိုရန် ကြောက်ရွံ့ပါသည်။"},
+        {"id": "sexual-forced", "category": "sexual", "text": "ကျွန်မ ငြင်းဆိုသည့်တိုင် သူက လိင်ဆက်ဆံရန် အတင်းအကျပ် ပြုပါသည်။"},
+        {"id": "sexual-cannot-refuse", "category": "sexual", "text": "လိင်ဆက်ဆံမှုကို လုံခြုံစွာ ငြင်းဆို၍ မရပါ။"},
+        {"id": "economic-money", "category": "economic", "text": "သူက ငွေအားလုံးကို သိမ်းထားပြီး မရှိမဖြစ်လိုအပ်ချက်များအတွက် တောင်းရပါသည်။"},
+        {"id": "economic-work", "category": "economic", "text": "အလုပ်လုပ်ရန် သို့မဟုတ် ငွေရှာရန် ခွင့်မပြုပါ။"},
+        {"id": "digital-passwords", "category": "digital", "text": "သူက ကျွန်မ၏ စကားဝှက်များကို တောင်းဆိုပြီး ဖုန်းကို စစ်ဆေးပါသည်။"},
+        {"id": "digital-location", "category": "digital", "text": "တည်နေရာကို အမြဲ တိုက်ရုတ် မျှဝေရပါသည်။"},
+        {"id": "control-permission", "category": "coercive_control", "text": "အိမ်မှထွက်ခွာရန် သို့မဟုတ် မည်သူနှင့်တွေ့ရန် ခွင့်ပြုချက်တောင်းရပါသည်။"},
+        {"id": "control-isolation", "category": "coercive_control", "text": "မည်သူနှင့် စကားပြောရမည်ကို သူက ဆုံးဖြတ်ပေးပါသည်။"},
+    ],
+}
+
+_CARD_CATEGORY = {card["id"]: card["category"] for card in SCENARIO_CARDS["en"]}
+_FOLLOWUP_PRIORITY = ("physical", "sexual", "digital", "coercive_control", "emotional", "economic")
+
+
+def scenario_cards(language: str) -> dict:
+    lang = "my" if language == "my" else "en"
+    return {"language": lang, "cards": SCENARIO_CARDS[lang]}
+
+
+def triage(text: str = "", scenario_ids: list[str] | None = None, known_categories: list[str] | None = None, checker: dict | None = None, language: str = "en") -> dict:
+    """Merge signals from story text, tapped scenarios, reused checker answers,
+    and previously confirmed categories. Returns indicators + next steps and
+    at most ONE adaptive follow-up question (first unsignalled priority category).
+    """
+    from app.support import detect_indicators
+
+    lang = "my" if language == "my" else "en"
+    cats: list[str] = []
+
+    def add(cat: str) -> None:
+        if cat in CATEGORIES and cat not in cats:
+            cats.append(cat)
+
+    for cat in detect_indicators(text, lang) if text else []:
+        add(cat)
+    for sid in scenario_ids or []:
+        if sid in _CARD_CATEGORY:
+            add(_CARD_CATEGORY[sid])
+    for cat in known_categories or []:
+        add(cat)
+    checker = checker or {}
+    if checker.get("password_shared") or checker.get("location_forced"):
+        add("digital")
+
+    next_steps: list[str] = []
+    for cat in cats:
+        for step in NEXT_STEPS.get(cat, []):
+            if step not in next_steps:
+                next_steps.append(step)
+
+    followup = None
+    for cat in _FOLLOWUP_PRIORITY:
+        if cat not in cats:
+            followup = {"category": cat, "question": QUIZ[lang][cat][0]}
+            break
+
+    return {"indicators": cats, "next_steps": next_steps, "followup": followup}
+

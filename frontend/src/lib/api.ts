@@ -32,6 +32,18 @@ export interface SafetyResult {
   notes: string[]
 }
 
+export interface ScenarioCard {
+  id: string
+  category: string
+  text: string
+}
+
+export interface TriageResult {
+  indicators: string[]
+  next_steps: string[]
+  followup: { category: string; question: string } | null
+}
+
 export interface AssessResult {
   indicators: string[]
   next_steps: string[]
@@ -160,6 +172,20 @@ export function assessQuiz(category: string, answers: string[]): Promise<AssessR
 
 export function safetyCheck(answers: string[]): Promise<SafetyResult> {
   return sendJson<SafetyResult>('POST', '/api/support/safety-check', { answers })
+}
+
+export function fetchScenarioCards(language: AnswerLanguage): Promise<{ language: string; cards: ScenarioCard[] }> {
+  return getJson(`/api/support/scenario-cards?language=${language}`)
+}
+
+export function submitTriage(body: {
+  text?: string
+  scenario_ids?: string[]
+  known_categories?: string[]
+  checker?: { password_shared?: boolean; location_forced?: boolean }
+  language: AnswerLanguage
+}): Promise<TriageResult> {
+  return sendJson<TriageResult>('POST', '/api/support/triage', body)
 }
 
 export function searchLegal(
