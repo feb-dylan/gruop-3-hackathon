@@ -372,8 +372,9 @@ def _check_password(password: str, stored: str) -> bool:
 
 
 def _seed_admin() -> None:
-    """Create/promote the police admin user from ADMIN_USERNAME/ADMIN_PASSWORD
-    in backend/.env (gitignored). Demo credential — change before real use."""
+    """Create/promote the police supporter account from ADMIN_USERNAME/ADMIN_PASSWORD
+    in backend/.env (gitignored). Role 'police' = supporter dashboard only; this
+    account is not a survivor account. Demo credential — change before real use."""
     try:
         from dotenv import load_dotenv
 
@@ -388,10 +389,10 @@ def _seed_admin() -> None:
     try:
         existing = conn.execute("SELECT id FROM users WHERE username = ?", (username,)).fetchone()
         if existing:
-            conn.execute("UPDATE users SET role = 'admin' WHERE id = ?", (existing["id"],))
+            conn.execute("UPDATE users SET role = 'police' WHERE id = ?", (existing["id"],))
         else:
             cur = conn.execute(
-                "INSERT INTO users (username, password_hash, display_name, role) VALUES (?, ?, ?, 'admin')",
+                "INSERT INTO users (username, password_hash, display_name, role) VALUES (?, ?, ?, 'police')",
                 (username, _hash_password(password), "Police Support"),
             )
             conn.execute("INSERT INTO profiles (user_id) VALUES (?)", (cur.lastrowid,))
@@ -773,7 +774,7 @@ def _require_admin(request: Request):
     if user is None:
         return None, _unauthorized()
     role = user["role"] if "role" in user.keys() else "user"
-    if role != "admin":
+    if role != "police":
         return None, JSONResponse(status_code=403, content={"detail": {"code": "forbidden"}})
     return user, None
 

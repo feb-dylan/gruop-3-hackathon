@@ -562,7 +562,7 @@
     "needSummary": "Write at least a short sentence about what happened (10+ characters) before sending."
   },
   "admin": {
-    "title": "Support Desk (Helper)",
+    "title": "Police Support Desk",
     "subtitle": "Cases women chose to send for support. The helper reviews, messages her back, and prepares a police packet only with her consent. Chat transcripts and journals are never shown here.",
     "forbidden": "This page is for the support/police admin account only.",
     "loginFirst": "Log in with the admin account to open the dashboard.",
@@ -606,7 +606,8 @@
     "helperStatus_blocked": "Blocked",
     "verifyHelper": "Verify",
     "blockHelper": "Block",
-    "viewLetter": "View NGO letter"
+    "viewLetter": "View NGO letter",
+    "useDesk": "Supporter accounts use the Police Support Desk: read reports from users, reply and guide them, and take actions on each case. Survivor settings are not needed for this account."
   },
   "mycase": {
     "nav": "My Case",

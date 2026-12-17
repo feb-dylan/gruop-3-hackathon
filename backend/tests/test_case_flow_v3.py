@@ -9,7 +9,7 @@ from app.main import app
 def _promote(username: str) -> None:
     conn = db.connect()
     try:
-        conn.execute("UPDATE users SET role = 'admin' WHERE username = ?", (username,))
+        conn.execute("UPDATE users SET role = 'police' WHERE username = ?", (username,))
         conn.commit()
     finally:
         conn.close()

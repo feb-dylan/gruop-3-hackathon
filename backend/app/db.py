@@ -166,6 +166,8 @@ def init_db() -> None:
                     conn.execute(ddl)
             conn.execute("UPDATE support_cases SET status = 'submitted' WHERE status = 'pending'")
             conn.execute("UPDATE support_cases SET status = 'reviewing' WHERE status = 'reviewed'")
+            # Migration: the supporter role is now 'police' (it is not a survivor account).
+            conn.execute("UPDATE users SET role = 'police' WHERE role = 'admin'")
             conn.commit()
             # Migration: helper verification letter (NGO letter uploaded by the applicant,
             # readable/downloadable only by the admin/helper reviewer).

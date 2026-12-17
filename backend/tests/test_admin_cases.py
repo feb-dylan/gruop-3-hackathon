@@ -9,7 +9,7 @@ from app.main import app
 def _promote(username: str) -> None:
     conn = db.connect()
     try:
-        conn.execute("UPDATE users SET role = 'admin' WHERE username = ?", (username,))
+        conn.execute("UPDATE users SET role = 'police' WHERE username = ?", (username,))
         conn.commit()
     finally:
         conn.close()
@@ -49,7 +49,7 @@ def test_guest_case_requires_consent_then_admin_flow():
     _promote(username)
     officer2 = TestClient(app)
     login = officer2.post("/api/auth/login", json={"username": username, "password": "officer-pass-1"})
-    assert login.json()["user"]["role"] == "admin"
+    assert login.json()["user"]["role"] == "police"
 
     listing = officer2.get("/api/admin/cases")
     assert listing.status_code == 200

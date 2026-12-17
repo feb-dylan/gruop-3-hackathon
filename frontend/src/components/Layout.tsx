@@ -182,6 +182,7 @@ export function Layout() {
   const { t, i18n } = useTranslation()
   const { discreet, toggleDiscreet, user, authLoading, signOut } = useApp()
   const lang = i18n.language === 'en' ? 'en' : 'my'
+  const isSupporter = user?.role === 'police'
 
   // Alt+Shift+X = Notes disguise on/off (keyboard equivalent of the button).
   useEffect(() => {
@@ -232,15 +233,17 @@ export function Layout() {
               {lang === 'my' ? 'English' : 'မြန်မာ'}
             </button>
 
-            <button
-              type="button"
-              onClick={toggleDiscreet}
-              aria-pressed={discreet}
-              aria-keyshortcuts="Alt+Shift+X"
-              className="touch-target rounded-lg bg-stone-100 px-3 py-2 text-base font-bold hover:bg-stone-200"
-            >
-              {t('nav.discreet')}
-            </button>
+            {!isSupporter && (
+              <button
+                type="button"
+                onClick={toggleDiscreet}
+                aria-pressed={discreet}
+                aria-keyshortcuts="Alt+Shift+X"
+                className="touch-target rounded-lg bg-stone-100 px-3 py-2 text-base font-bold hover:bg-stone-200"
+              >
+                {t('nav.discreet')}
+              </button>
+            )}
 
             {!authLoading &&
               (user ? (
@@ -252,9 +255,14 @@ export function Layout() {
                     >
                       {(user.display_name || user.username).charAt(0).toUpperCase()}
                     </span>
-                    <Link to="/profile" className="max-w-[10rem] truncate font-bold hover:underline">
-                      {user.display_name || user.username}
-                    </Link>
+                    {!isSupporter && (
+                      <Link to="/profile" className="max-w-[10rem] truncate font-bold hover:underline">
+                        {user.display_name || user.username}
+                      </Link>
+                    )}
+                    {isSupporter && (
+                      <span className="font-bold">{user.display_name || user.username}</span>
+                    )}
                   </span>
                   <button
                     type="button"
@@ -294,44 +302,59 @@ export function Layout() {
         className="border-b border-stone-200 bg-white"
       >
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-1 px-4 py-2">
-          <NavLink
-            to="/"
-            end
-            className={({ isActive }) =>
-              `touch-target flex items-center rounded-lg px-3 py-2 text-base ${
-                isActive ? 'bg-teal-800 font-bold text-white' : 'hover:bg-stone-100'
-              }`
-            }
-          >
-            {t('nav.home')}
-          </NavLink>
-          {NAV_PRIMARY.map((item) => (
+          {isSupporter ? (
             <NavLink
-              key={item.to}
-              to={item.to}
+              to="/admin"
               className={({ isActive }) =>
                 `touch-target flex items-center rounded-lg px-3 py-2 text-base ${
                   isActive ? 'bg-teal-800 font-bold text-white' : 'hover:bg-stone-100'
                 }`
               }
             >
-              {t(item.key)}
+              {t('admin.title')}
             </NavLink>
-          ))}
-          <span aria-hidden="true" className="mx-1 hidden h-6 w-px bg-stone-200 sm:block" />
-          {NAV_REST.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              className={({ isActive }) =>
-                `touch-target flex items-center rounded-lg px-3 py-2 text-base ${
-                  isActive ? 'bg-teal-800 font-bold text-white' : 'hover:bg-stone-100'
-                }`
-              }
-            >
-              {t(item.key)}
-            </NavLink>
-          ))}
+          ) : (
+            <>
+              <NavLink
+                to="/"
+                end
+                className={({ isActive }) =>
+                  `touch-target flex items-center rounded-lg px-3 py-2 text-base ${
+                    isActive ? 'bg-teal-800 font-bold text-white' : 'hover:bg-stone-100'
+                  }`
+                }
+              >
+                {t('nav.home')}
+              </NavLink>
+              {NAV_PRIMARY.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  className={({ isActive }) =>
+                    `touch-target flex items-center rounded-lg px-3 py-2 text-base ${
+                      isActive ? 'bg-teal-800 font-bold text-white' : 'hover:bg-stone-100'
+                    }`
+                  }
+                >
+                  {t(item.key)}
+                </NavLink>
+              ))}
+              <span aria-hidden="true" className="mx-1 hidden h-6 w-px bg-stone-200 sm:block" />
+              {NAV_REST.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  className={({ isActive }) =>
+                    `touch-target flex items-center rounded-lg px-3 py-2 text-base ${
+                      isActive ? 'bg-teal-800 font-bold text-white' : 'hover:bg-stone-100'
+                    }`
+                  }
+                >
+                  {t(item.key)}
+                </NavLink>
+              ))}
+            </>
+          )}
         </div>
       </nav>
 

@@ -22,7 +22,12 @@ export function LoginPage() {
       const result = await login(username.trim(), password)
       await refreshAuth()
       if (result.profile.discreet_default) setDiscreet(true)
-      void navigate(result.profile.completed ? '/dashboard' : '/profile')
+      // Police supporters go straight to the Support Desk; survivors finish setup first.
+      if (result.user.role === 'police') {
+        void navigate('/admin')
+      } else {
+        void navigate(result.profile.completed ? '/' : '/profile')
+      }
     } catch (err) {
       const code = err instanceof ApiError ? err.code : 'generic'
       setError(t(`auth.errors.${code}`, { defaultValue: t('auth.errors.generic') }))

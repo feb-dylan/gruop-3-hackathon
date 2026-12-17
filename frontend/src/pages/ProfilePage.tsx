@@ -157,6 +157,22 @@ export function ProfilePage() {
     void save(true)
   }
 
+  if (user?.role === 'police') {
+    // Supporter accounts have no survivor profile/settings to manage.
+    return (
+      <div className="mx-auto max-w-md rounded-2xl bg-white p-6 shadow">
+        <h1 className="text-2xl font-extrabold">{t('admin.title')}</h1>
+        <p className="mt-3 text-lg">{t('admin.useDesk')}</p>
+        <Link
+          to="/admin"
+          className="touch-target mt-4 inline-flex items-center rounded-2xl bg-teal-800 px-6 py-3 font-extrabold text-white hover:bg-teal-900"
+        >
+          {t('admin.title')} →
+        </Link>
+      </div>
+    )
+  }
+
   if (!user) {
     return (
       <div className="mx-auto max-w-md rounded-2xl bg-white p-6 shadow">
