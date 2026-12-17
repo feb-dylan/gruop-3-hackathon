@@ -75,6 +75,27 @@ CREATE TABLE IF NOT EXISTS sessions (
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     expires_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS knowledge_sources (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    file_name TEXT NOT NULL,
+    category TEXT NOT NULL,
+    language TEXT NOT NULL,
+    sha256 TEXT NOT NULL UNIQUE,
+    char_count INTEGER NOT NULL DEFAULT 0,
+    chunk_count INTEGER NOT NULL DEFAULT 0,
+    imported_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS knowledge_chunks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    source_id INTEGER NOT NULL REFERENCES knowledge_sources(id) ON DELETE CASCADE,
+    chunk_index INTEGER NOT NULL,
+    heading TEXT NOT NULL,
+    text TEXT NOT NULL,
+    language TEXT NOT NULL,
+    category TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_chunks_language ON knowledge_chunks(language);
+CREATE INDEX IF NOT EXISTS idx_chunks_category ON knowledge_chunks(category);
 """
 
 
@@ -102,6 +123,12 @@ def init_db() -> None:
                     SCENARIOS,
                 )
                 conn.commit()
+            # Team knowledge base (en/my partitioned chunks from data/team_sources/).
+            conn.close()
+            from app.ingest import ingest_team_sources
+
+            ingest_team_sources()
+            return
         finally:
             conn.close()
 

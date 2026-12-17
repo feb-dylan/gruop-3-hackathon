@@ -56,22 +56,47 @@ class ChatRequest(BaseModel):
     language: str = Field(default="en", pattern="^(en|my)$")
 
 
+class KnowledgeHit(BaseModel):
+    source_file: str
+    heading: str
+    category: str
+    language: str
+    excerpt: str
+    score: float
+
+
 class ChatResponse(BaseModel):
     reply: str
     indicators: list[str]
     suggestions: list[str]
     urgent: bool
+    knowledge: list[KnowledgeHit] = []
     demo: bool = True
 
 
 @app.post("/api/support/chat", response_model=ChatResponse)
 def support_chat(body: ChatRequest) -> ChatResponse:
+    indicators = detect_indicators(body.text, body.language)
+    from app.knowledge import search_knowledge
+
     return ChatResponse(
-        reply=build_reply(detect_indicators(body.text, body.language), body.language),
-        indicators=detect_indicators(body.text, body.language),
+        reply=build_reply(indicators, body.language),
+        indicators=indicators,
         suggestions=SUGGESTIONS[body.language],
         urgent=detect_immediate_danger(body.text),
+        knowledge=[
+            KnowledgeHit(**hit) for hit in search_knowledge(body.text, body.language, indicators)
+        ],
     )
+
+
+@app.get("/api/knowledge/search", response_model=list[KnowledgeHit])
+def knowledge_search(q: str = "", language: str = "en", category: str = "") -> list[KnowledgeHit]:
+    """Search the team knowledge base (en/my partitioned). Same retriever the chat uses."""
+    from app.knowledge import search_knowledge
+
+    hits = search_knowledge(q, language, [category] if category else None, limit=8)
+    return [KnowledgeHit(**hit) for hit in hits]
 
 
 @app.get("/api/support/quiz")

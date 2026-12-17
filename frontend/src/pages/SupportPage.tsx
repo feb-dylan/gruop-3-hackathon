@@ -354,6 +354,21 @@ export function SupportPage() {
                       </div>
                     </div>
                   )}
+                  {msg.result && msg.result.knowledge && msg.result.knowledge.length > 0 && (
+                    <div className="mt-3">
+                      <p className="font-bold">📚 {t('support.knowledgeTitle')}</p>
+                      <ul className="mt-1 space-y-2">
+                        {msg.result.knowledge.map((hit, idx) => (
+                          <li key={`${hit.source_file}-${idx}`} className="rounded-xl bg-amber-50 p-3 ring-1 ring-amber-200">
+                            <p className="text-base font-bold">
+                              {hit.source_file} — {hit.heading}
+                            </p>
+                            <p className="mt-1 text-base">{hit.excerpt}</p>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 </div>
               ),
             )}

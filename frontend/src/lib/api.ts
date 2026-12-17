@@ -1,10 +1,20 @@
 export type AnswerLanguage = 'my' | 'en'
 
+export interface KnowledgeHit {
+  source_file: string
+  heading: string
+  category: string
+  language: string
+  excerpt: string
+  score: number
+}
+
 export interface ChatResult {
   reply: string
   indicators: string[]
   suggestions: string[]
   urgent: boolean
+  knowledge: KnowledgeHit[]
   demo: boolean
 }
 

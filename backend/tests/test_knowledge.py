@@ -1,0 +1,95 @@
+from fastapi.testclient import TestClient
+
+from app import db
+from app.ingest import ingest_team_sources
+from app.knowledge import search_knowledge
+from app.main import app
+
+client = TestClient(app)
+
+DEMO_EN = (
+    "My husband keeps asking for my Facebook password. He checks everyone "
+    "I talk to and demands that I share my live location whenever I go outside."
+)
+DEMO_MY = (
+    "ကျွန်မ၏ ခင်ပွန်းက Facebook စကားဝှက်ကို အမြဲတောင်းနေပါတယ်။ "
+    "ကျွန်မ စကားပြောသူ အားလုံးကို စစ်ဆေးပြီး အပြင်သွားတိုင်း တည်နေရာကို ပို့ခိုင်းပါတယ်။"
+)
+TEAM_FILES = {"Sexual Abuse.docx", "Emotional Abuse.docx", "Physical Abuse.docx", "Laws.txt"}
+
+
+def test_team_sources_ingested_two_language_kbs():
+    conn = db.connect()
+    try:
+        sources = conn.execute("SELECT file_name, language FROM knowledge_sources").fetchall()
+        en_chunks = conn.execute(
+            "SELECT COUNT(*) FROM knowledge_chunks WHERE language = 'en'"
+        ).fetchone()[0]
+        my_chunks = conn.execute(
+            "SELECT COUNT(*) FROM knowledge_chunks WHERE language = 'my'"
+        ).fetchone()[0]
+    finally:
+        conn.close()
+    assert {s["file_name"] for s in sources} == TEAM_FILES
+    assert en_chunks == 17  # 8 physical + 3 sexual + 6 emotional sections
+    assert my_chunks == 25  # Laws.txt paragraphs
+
+
+def test_ingest_is_idempotent():
+    ingest_team_sources()
+    conn = db.connect()
+    try:
+        count = conn.execute("SELECT COUNT(*) FROM knowledge_chunks").fetchone()[0]
+    finally:
+        conn.close()
+    ingest_team_sources()
+    conn = db.connect()
+    try:
+        assert conn.execute("SELECT COUNT(*) FROM knowledge_chunks").fetchone()[0] == count
+    finally:
+        conn.close()
+
+
+def test_english_search_finds_section_375():
+    hits = search_knowledge("rape without her consent fear of death or hurt", "en")
+    assert hits
+    assert hits[0]["source_file"] == "Sexual Abuse.docx"
+    assert "375" in hits[0]["heading"]
+
+
+def test_section_number_search():
+    hits = search_knowledge("375", "en")
+    assert hits and "375" in hits[0]["heading"]
+
+
+def test_burmese_search_finds_laws_digital_section():
+    hits = search_knowledge("စကားဝှက် အတင်းတောင်းခြင်း", "my")
+    assert hits
+    assert hits[0]["source_file"] == "Laws.txt"
+    assert hits[0]["language"] == "my"
+    assert hits[0]["category"] == "digital"
+
+
+def test_chat_returns_knowledge_with_provenance():
+    response = client.post("/api/support/chat", json={"text": DEMO_EN, "language": "en"})
+    assert response.status_code == 200
+    knowledge = response.json()["knowledge"]
+    assert knowledge
+    assert all(hit["source_file"] in TEAM_FILES for hit in knowledge)
+    assert all(hit["heading"] and hit["excerpt"] for hit in knowledge)
+
+
+def test_chat_burmese_returns_knowledge():
+    response = client.post("/api/support/chat", json={"text": DEMO_MY, "language": "my"})
+    assert response.status_code == 200
+    knowledge = response.json()["knowledge"]
+    assert knowledge
+    assert any(hit["language"] == "my" for hit in knowledge)
+
+
+def test_knowledge_search_endpoint():
+    response = client.get("/api/knowledge/search", params={"q": "criminal intimidation", "language": "en"})
+    assert response.status_code == 200
+    hits = response.json()
+    assert hits
+    assert hits[0]["source_file"] == "Emotional Abuse.docx"
