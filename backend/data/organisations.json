@@ -1,0 +1,46 @@
+{
+  "demo": true,
+  "note": "PROTOTYPE DEMO DATA — fictional entries with placeholder contacts. Replace with verified organisations before any real use. Do not publish.",
+  "organisations": [
+    {
+      "id": "demo-women-centre",
+      "name": "Demo Women's Support Centre (sample)",
+      "name_my": "နမူနာ အမျိုးသမီး ပံ့ပိုးရေးစင်တာ (နမူနာ)",
+      "category": "women_support",
+      "region": "Yangon (demo)",
+      "phone": "09-000-0000 (demo placeholder)",
+      "services": "Crisis support, safe referrals (demo description)",
+      "verified": false
+    },
+    {
+      "id": "demo-counselling",
+      "name": "Demo Counselling Service (sample)",
+      "name_my": "နမူနာ အကြံပေးဝန်ဆောင်မှု (နမူနာ)",
+      "category": "counselling",
+      "region": "Mandalay (demo)",
+      "phone": "09-000-0000 (demo placeholder)",
+      "services": "Free counselling sessions (demo description)",
+      "verified": false
+    },
+    {
+      "id": "demo-medical",
+      "name": "Demo Women's Clinic (sample)",
+      "name_my": "နမူနာ အမျိုးသမီး ဆေးခန်း (နမူနာ)",
+      "category": "medical",
+      "region": "Yangon (demo)",
+      "phone": "09-000-0000 (demo placeholder)",
+      "services": "Medical care and referrals (demo description)",
+      "verified": false
+    },
+    {
+      "id": "demo-legalaid",
+      "name": "Demo Legal Aid Office (sample)",
+      "name_my": "နမူနာ ဥပဒေအကူအညီရုံး (နမူနာ)",
+      "category": "legal_aid",
+      "region": "Naypyidaw (demo)",
+      "phone": "09-000-0000 (demo placeholder)",
+      "services": "Legal information and representation referrals (demo description)",
+      "verified": false
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+import { Route, Routes } from 'react-router'
+
+import { Layout } from './components/Layout'
+import { DashboardPage } from './pages/DashboardPage'
+import { DigitalSafetyPage } from './pages/DigitalSafetyPage'
+import { HelpPage } from './pages/HelpPage'
+import { JournalPage } from './pages/JournalPage'
+import { LandingPage } from './pages/LandingPage'
+import { RightsPage } from './pages/RightsPage'
+import { SafetyPlanPage } from './pages/SafetyPlanPage'
+import { SupportPage } from './pages/SupportPage'
+import { AppProvider } from './state'
+
+export default function App() {
+  return (
+    <AppProvider>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/support" element={<SupportPage />} />
+          <Route path="/safety-plan" element={<SafetyPlanPage />} />
+          <Route path="/digital-safety" element={<DigitalSafetyPage />} />
+          <Route path="/rights" element={<RightsPage />} />
+          <Route path="/journal" element={<JournalPage />} />
+          <Route path="/help" element={<HelpPage />} />
+        </Route>
+      </Routes>
+    </AppProvider>
+  )
+}

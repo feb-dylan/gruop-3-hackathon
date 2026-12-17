@@ -1,0 +1,65 @@
+from fastapi.testclient import TestClient
+
+from app.main import app
+from app.support import detect_indicators
+
+client = TestClient(app)
+
+DEMO_EN = (
+    "My husband keeps asking for my Facebook password. He checks everyone "
+    "I talk to and demands that I share my live location whenever I go outside."
+)
+DEMO_MY = (
+    "ကျွန်မ၏ ခင်ပွန်းက Facebook စကားဝှက်ကို အမြဲတောင်းနေပါတယ်။ "
+    "ကျွန်မ စကားပြောသူ အားလုံးကို စစ်ဆေးပြီး အပြင်သွားတိုင်း တည်နေရာကို ပို့ခိုင်းပါတယ်။"
+)
+
+
+def test_health():
+    response = client.get("/api/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+
+
+def test_demo_scenario_detects_digital_and_control():
+    indicators = detect_indicators(DEMO_EN, "en")
+    assert "digital" in indicators
+    assert "coercive_control" in indicators
+
+
+def test_burmese_demo_scenario_detects_digital():
+    indicators = detect_indicators(DEMO_MY, "my")
+    assert "digital" in indicators
+
+
+def test_chat_response_has_no_danger_score():
+    response = client.post("/api/support/chat", json={"text": DEMO_EN, "language": "en"})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["indicators"]
+    assert "danger" not in body["reply"].lower().replace("immediate danger", "")
+    assert "score" not in body
+    assert body["demo"] is True
+
+
+def test_chat_burmese_reply():
+    response = client.post("/api/support/chat", json={"text": DEMO_MY, "language": "my"})
+    assert response.status_code == 200
+    assert response.json()["reply"]
+
+
+def test_legal_search_returns_labelled_samples():
+    response = client.get("/api/legal/search", params={"q": "digital abuse password"})
+    assert response.status_code == 200
+    hits = response.json()
+    assert hits
+    assert all(hit["demo"] for hit in hits)
+
+
+def test_help_data_is_marked_demo():
+    response = client.get("/api/help")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["demo"] is True
+    assert body["organisations"]
+    assert all(org["verified"] is False for org in body["organisations"])

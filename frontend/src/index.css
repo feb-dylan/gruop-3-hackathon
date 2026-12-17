@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+body {
+  margin: 0;
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* Myanmar text needs generous line-height (same convention as MyETSI). */
+[lang='my'] {
+  line-height: 1.8;
+}
+
+/* Visible focus everywhere (accessibility baseline; refined in Step 8). */
+:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
+/* Large touch targets for primary controls. */
+.touch-target {
+  min-height: 44px;
+  min-width: 44px;
+}
