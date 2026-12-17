@@ -21,7 +21,6 @@ from pathlib import Path
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from app import db
@@ -998,7 +997,25 @@ def prepare_packet(case_id: int, request: Request):
 
 
 # --- Serve the built frontend (single-command demo) --------------------------
-# Mounted last so /api/* routes win. In dev, Vite serves the frontend instead.
+# /api/* routes are registered above and win. Any other path serves the SPA:
+# real files (assets, favicon) from dist, everything else index.html so deep
+# links like /support or /journal survive a reload (client router takes over).
 
 if FRONTEND_DIST.is_dir():
-    app.mount("/", StaticFiles(directory=FRONTEND_DIST, html=True), name="static")
+    from fastapi.responses import FileResponse
+
+    _DIST_ROOT = FRONTEND_DIST.resolve()
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    def spa(full_path: str):
+        if full_path == "api" or full_path.startswith("api/"):
+            # Unknown API path: JSON 404, never the website.
+            return JSONResponse(status_code=404, content={"detail": "Not Found"})
+        candidate = (_DIST_ROOT / full_path).resolve()
+        inside = str(candidate).startswith(str(_DIST_ROOT))
+        if full_path and inside and candidate.is_file():
+            return FileResponse(candidate)
+        if full_path and "." in Path(full_path).name:
+            # Missing file with an extension (e.g. /assets/old-hash.js): honest 404.
+            return JSONResponse(status_code=404, content={"detail": "Not Found"})
+        return FileResponse(_DIST_ROOT / "index.html", headers={"Cache-Control": "no-cache"})

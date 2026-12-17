@@ -207,6 +207,7 @@ export function SupportPage() {
   const [followupsDone, setFollowupsDone] = useState(0)
   const [quizIndex, setQuizIndex] = useState(0)
   const [safeSteps, setSafeSteps] = useState<(SafeStep & { done: boolean; skipped: boolean })[]>([])
+  const [planLoading, setPlanLoading] = useState(false)
 
   const [messages, setMessages] = useState<Message[]>([])
   const [draft, setDraft] = useState(initialAsk)
@@ -248,6 +249,11 @@ export function SupportPage() {
     safetyQuestions.length >= 6 && ESSENTIAL_INDICES.every((i) => Boolean(safetyAnswers[i]))
 
   function restart() {
+    try {
+      sessionStorage.removeItem('hershield.supportState.v1')
+    } catch {
+      // ignore
+    }
     setStage('safety')
     setCategory('')
     setAnswers([])
@@ -295,6 +301,7 @@ export function SupportPage() {
       const assessed = await assessQuiz(category, answers)
       setResult(assessed)
       setStage('result')
+      rememberResult(assessed.indicators, assessed.next_steps)
       void loadSafePlan(assessed.indicators)
     } catch {
       setAssessError(true)
@@ -311,8 +318,39 @@ export function SupportPage() {
     setResult({ indicators: res.indicators, next_steps: res.next_steps })
     setFollowup(res.followup)
     setStage('result')
+    rememberResult(res.indicators, res.next_steps)
     await loadSafePlan(res.indicators)
   }
+
+  /** Keep the result screen across navigation within this tab, so tapping a
+   *  step's "Open this step" link and coming back resumes the same plan. */
+  function rememberResult(indicators: string[], nextSteps: string[]) {
+    try {
+      sessionStorage.setItem(
+        'hershield.supportState.v1',
+        JSON.stringify({ indicators, next_steps: nextSteps }),
+      )
+    } catch {
+      // session persistence unavailable
+    }
+  }
+
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem('hershield.supportState.v1')
+      if (!raw) return
+      const saved = JSON.parse(raw) as { indicators?: string[]; next_steps?: string[] }
+      if (!saved.indicators || saved.indicators.length === 0) return
+      setResult({ indicators: saved.indicators, next_steps: saved.next_steps ?? [] })
+      setTriageCats(saved.indicators)
+      setStage('result')
+      void loadSafePlan(saved.indicators)
+    } catch {
+      // ignore corrupted state
+    }
+    // Restore once on mount only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   function persistSafeSteps(next: (SafeStep & { done: boolean; skipped: boolean })[], indicators: string[]) {
     try {
@@ -329,6 +367,7 @@ export function SupportPage() {
   }
 
   async function loadSafePlan(indicators: string[]) {
+    setPlanLoading(true)
     try {
       const res = await buildSafePlan({
         indicators,
@@ -341,13 +380,12 @@ export function SupportPage() {
         const raw = localStorage.getItem('hershield.safeSteps.v1')
         if (raw) {
           const parsed = JSON.parse(raw) as {
-            indicators?: string[]
             steps?: { id: string; done: boolean; skipped: boolean }[]
           }
-          if ((parsed.indicators ?? []).join(',') === indicators.join(',')) {
-            for (const s of parsed.steps ?? []) {
-              doneById.set(s.id, { done: !!s.done, skipped: !!s.skipped })
-            }
+          // Resume by step id even when the indicator set changed (e.g. after
+          // a follow-up question) so her progress is never lost.
+          for (const s of parsed.steps ?? []) {
+            doneById.set(s.id, { done: !!s.done, skipped: !!s.skipped })
           }
         }
       } catch {
@@ -362,6 +400,8 @@ export function SupportPage() {
       )
     } catch {
       setSafeSteps([])
+    } finally {
+      setPlanLoading(false)
     }
   }
 
@@ -1005,6 +1045,11 @@ export function SupportPage() {
           )}
           <div className="mt-5">
             <h2 className="text-xl font-extrabold">🧭 {t('supportFlow.safeTitle')}</h2>
+            {planLoading && safeSteps.length === 0 && (
+              <p className="mt-3 font-bold text-teal-900" role="status">
+                ⏳ {t('supportFlow.preparingSteps')}
+              </p>
+            )}
             {(() => {
               const currentIndex = safeSteps.findIndex((s) => !s.done && !s.skipped)
               const current = currentIndex >= 0 ? safeSteps[currentIndex] : null
