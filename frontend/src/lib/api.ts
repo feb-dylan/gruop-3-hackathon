@@ -387,6 +387,7 @@ export interface Helper {
   languages: string
   status: string
   verified_at: string | null
+  letter_name: string
 }
 
 export interface AdminHelper extends Helper {
@@ -412,6 +413,17 @@ export function fetchAdminHelpers(): Promise<AdminHelper[]> {
 
 export function setHelperStatus(userId: number, status: string): Promise<Helper> {
   return sendJson('PATCH', `/api/admin/helpers/${userId}`, { status })
+}
+
+export async function uploadHelperLetter(file: File): Promise<{ status: string; letter_name: string }> {
+  const response = await fetch('/api/helpers/letter', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-File-Name': file.name },
+    body: file,
+  })
+  if (!response.ok) return parseError(response)
+  return (await response.json()) as { status: string; letter_name: string }
 }
 
 /** Current answer language from i18n (shared with the UI language in this prototype). */

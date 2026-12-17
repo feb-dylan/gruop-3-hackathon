@@ -1,25 +1,19 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
-import { applyHelper, fetchHelpers, type Helper } from '../lib/api'
-import { useApp } from '../state'
+import { fetchHelpers, type Helper } from '../lib/api'
 
 /**
  * Survivor-facing helper directory: only verified helpers are listed.
- * A helper listens and explains options; she decides. Applying is possible
- * for signed-in users and requires admin verification before listing.
+ * A helper listens and explains options; she decides. Applying to become a
+ * helper happens on the Profile page (with an NGO recommendation letter that
+ * the admin reviews before verification).
  */
 export function HelperPage() {
   const { t } = useTranslation()
-  const { user } = useApp()
   const [helpers, setHelpers] = useState<Helper[]>([])
   const [loading, setLoading] = useState(true)
-  const [displayName, setDisplayName] = useState('')
-  const [bio, setBio] = useState('')
-  const [region, setRegion] = useState('')
-  const [languages, setLanguages] = useState('')
-  const [applied, setApplied] = useState<string | null>(null)
 
   useEffect(() => {
     fetchHelpers()
@@ -27,24 +21,6 @@ export function HelperPage() {
       .catch(() => setHelpers([]))
       .finally(() => setLoading(false))
   }, [])
-
-  async function onApply(event: FormEvent) {
-    event.preventDefault()
-    if (!displayName.trim()) return
-    try {
-      const res = await applyHelper({
-        display_name: displayName.trim(),
-        bio: bio.trim(),
-        region: region.trim(),
-        languages: languages.trim(),
-      })
-      setApplied(res.status)
-      setDisplayName('')
-      setBio('')
-    } catch {
-      setApplied('error')
-    }
-  }
 
   return (
     <div>
@@ -86,66 +62,11 @@ export function HelperPage() {
           {t('helper.applyTitle')}
         </h2>
         <p className="mt-1 text-base">{t('helper.applyIntro')}</p>
-        {!user ? (
-          <p className="mt-3 text-lg">
-            <Link to="/login" className="font-bold text-teal-900 underline">
-              {t('auth.loginBtn')}
-            </Link>{' '}
-            ·{' '}
-            <Link to="/register" className="font-bold text-teal-900 underline">
-              {t('auth.registerBtn')}
-            </Link>
-          </p>
-        ) : (
-          <form onSubmit={onApply} className="mt-3 grid gap-3 sm:grid-cols-2">
-            <label className="block">
-              <span className="font-bold">{t('helper.displayName')}</span>
-              <input
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                required
-                className="mt-1 w-full rounded-xl border-2 border-stone-400 px-3 py-2 text-lg"
-              />
-            </label>
-            <label className="block">
-              <span className="font-bold">{t('helper.region')}</span>
-              <input
-                value={region}
-                onChange={(e) => setRegion(e.target.value)}
-                className="mt-1 w-full rounded-xl border-2 border-stone-400 px-3 py-2 text-lg"
-              />
-            </label>
-            <label className="block sm:col-span-2">
-              <span className="font-bold">{t('helper.languages')}</span>
-              <input
-                value={languages}
-                onChange={(e) => setLanguages(e.target.value)}
-                placeholder="Burmese, English"
-                className="mt-1 w-full rounded-xl border-2 border-stone-400 px-3 py-2 text-lg"
-              />
-            </label>
-            <label className="block sm:col-span-2">
-              <span className="font-bold">{t('helper.bio')}</span>
-              <textarea
-                value={bio}
-                onChange={(e) => setBio(e.target.value)}
-                rows={3}
-                className="mt-1 w-full rounded-xl border-2 border-stone-400 px-3 py-2 text-lg"
-              />
-            </label>
-            {applied && (
-              <p className="rounded-xl bg-teal-100 p-3 font-bold text-teal-950 sm:col-span-2" role="status">
-                {applied === 'pending' ? t('helper.appliedPending') : t('helper.applyError')}
-              </p>
-            )}
-            <button
-              type="submit"
-              className="touch-target rounded-2xl bg-teal-800 px-6 py-3 text-lg font-extrabold text-white hover:bg-teal-900 sm:col-span-2"
-            >
-              {t('helper.applyBtn')}
-            </button>
-          </form>
-        )}
+        <p className="mt-3 text-lg">
+          <Link to="/profile" className="font-bold text-teal-900 underline">
+            {t('helper.applyOnProfile')} →
+          </Link>
+        </p>
       </section>
     </div>
   )

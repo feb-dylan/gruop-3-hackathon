@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 
-import { updateProfile, deleteMyAccount, deleteMyData, type AnswerLanguage } from '../lib/api'
+import { updateProfile, applyHelper, deleteMyAccount, deleteMyData, uploadHelperLetter, type AnswerLanguage } from '../lib/api'
 import { clearDeviceData } from '../lib/storage'
 import { useApp } from '../state'
 
@@ -46,6 +46,40 @@ export function ProfilePage() {
   const [confirmDeleteAccount, setConfirmDeleteAccount] = useState(false)
   const [deletePassword, setDeletePassword] = useState('')
   const [deleteError, setDeleteError] = useState(false)
+  const [helperName, setHelperName] = useState('')
+  const [helperBio, setHelperBio] = useState('')
+  const [helperRegion, setHelperRegion] = useState('')
+  const [helperLanguages, setHelperLanguages] = useState('')
+  const [helperLetter, setHelperLetter] = useState<File | null>(null)
+  const [helperResult, setHelperResult] = useState<string | null>(null)
+  const [helperBusy, setHelperBusy] = useState(false)
+
+  async function onHelperApply(event: FormEvent) {
+    event.preventDefault()
+    if (!helperName.trim()) return
+    setHelperBusy(true)
+    setHelperResult(null)
+    try {
+      const res = await applyHelper({
+        display_name: helperName.trim(),
+        bio: helperBio.trim(),
+        region: helperRegion.trim(),
+        languages: helperLanguages.trim(),
+      })
+      if (res.status === 'error') {
+        setHelperResult('error')
+      } else if (helperLetter) {
+        await uploadHelperLetter(helperLetter)
+        setHelperResult('sentWithLetter')
+      } else {
+        setHelperResult('sent')
+      }
+    } catch {
+      setHelperResult('error')
+    } finally {
+      setHelperBusy(false)
+    }
+  }
 
   async function onDeleteData() {
     setBusy(true)
@@ -243,6 +277,82 @@ export function ProfilePage() {
           </button>
         </div>
       </form>
+
+      <section className="mt-6 rounded-2xl bg-white p-5 shadow" aria-labelledby="helper-apply-title">
+        <h2 id="helper-apply-title" className="text-2xl font-extrabold">
+          {t('helper.applyTitle')}
+        </h2>
+        <p className="mt-1 text-base">{t('helper.applyIntro')}</p>
+        <form onSubmit={(e) => void onHelperApply(e)} className="mt-3 grid gap-3 sm:grid-cols-2">
+          <label className="block">
+            <span className="font-bold">{t('helper.displayName')}</span>
+            <input
+              value={helperName}
+              onChange={(e) => setHelperName(e.target.value)}
+              required
+              className="mt-1 w-full rounded-xl border-2 border-stone-400 px-3 py-2 text-lg"
+            />
+          </label>
+          <label className="block">
+            <span className="font-bold">{t('helper.region')}</span>
+            <input
+              value={helperRegion}
+              onChange={(e) => setHelperRegion(e.target.value)}
+              className="mt-1 w-full rounded-xl border-2 border-stone-400 px-3 py-2 text-lg"
+            />
+          </label>
+          <label className="block sm:col-span-2">
+            <span className="font-bold">{t('helper.languages')}</span>
+            <input
+              value={helperLanguages}
+              onChange={(e) => setHelperLanguages(e.target.value)}
+              placeholder="Burmese, English"
+              className="mt-1 w-full rounded-xl border-2 border-stone-400 px-3 py-2 text-lg"
+            />
+          </label>
+          <label className="block sm:col-span-2">
+            <span className="font-bold">{t('helper.bio')}</span>
+            <textarea
+              value={helperBio}
+              onChange={(e) => setHelperBio(e.target.value)}
+              rows={2}
+              className="mt-1 w-full rounded-xl border-2 border-stone-400 px-3 py-2 text-lg"
+            />
+          </label>
+          <label className="block sm:col-span-2">
+            <span className="font-bold">{t('helper.letterLabel')}</span>
+            <span className="mt-1 block text-base">{t('helper.letterHint')}</span>
+            <input
+              type="file"
+              accept="application/pdf,image/png,image/jpeg"
+              onChange={(e) => setHelperLetter(e.target.files?.[0] ?? null)}
+              className="mt-2 block w-full text-base"
+            />
+            {helperLetter && <span className="mt-1 block text-sm font-bold">{helperLetter.name}</span>}
+          </label>
+          {helperResult && (
+            <p
+              className={`rounded-xl p-3 font-bold sm:col-span-2 ${
+                helperResult === 'error' ? 'bg-red-100 text-red-900' : 'bg-teal-100 text-teal-950'
+              }`}
+              role="status"
+            >
+              {helperResult === 'sentWithLetter'
+                ? t('helper.appliedWithLetter')
+                : helperResult === 'sent'
+                  ? t('helper.appliedPending')
+                  : t('helper.applyError')}
+            </p>
+          )}
+          <button
+            type="submit"
+            disabled={helperBusy}
+            className="touch-target rounded-2xl bg-teal-800 px-6 py-3 text-lg font-extrabold text-white hover:bg-teal-900 disabled:opacity-50 sm:col-span-2"
+          >
+            {t('helper.applyBtn')}
+          </button>
+        </form>
+      </section>
 
       <section className="mt-6 rounded-2xl bg-white p-5 shadow" aria-labelledby="privacy-data-title">
         <h2 id="privacy-data-title" className="text-2xl font-extrabold">

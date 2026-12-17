@@ -44,7 +44,7 @@ export function LandingPage() {
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link
             to="/support"
-            className="touch-target flex items-center rounded-2xl bg-rose-700 px-8 py-4 text-xl font-extrabold text-white hover:bg-rose-800"
+            className="touch-target flex items-center rounded-2xl bg-teal-800 px-8 py-4 text-xl font-extrabold text-white hover:bg-teal-900"
           >
             {t('landing.talkNow')}
           </Link>
@@ -73,7 +73,7 @@ export function LandingPage() {
         <div className="mt-3 flex flex-wrap gap-2">
           <Link
             to="/help"
-            className="touch-target flex items-center rounded-2xl bg-rose-700 px-6 py-3 text-lg font-extrabold text-white hover:bg-rose-800"
+            className="touch-target flex items-center rounded-2xl bg-teal-800 px-6 py-3 text-lg font-extrabold text-white hover:bg-teal-900"
           >
             {t('nav.help')} →
           </Link>

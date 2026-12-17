@@ -225,6 +225,31 @@ export function SupportPage() {
   const [followup, setFollowup] = useState<TriageResult['followup']>(null)
   const [followupsDone, setFollowupsDone] = useState(0)
   const [quizIndex, setQuizIndex] = useState(0)
+  const stageRef = useRef<HTMLHeadingElement>(null)
+  const mountedRef = useRef(false)
+
+  // Where is she in the flow? (UX: one visible trail instead of a maze.)
+  const STAGE_STEP: Record<Stage, number> = {
+    safety: 1,
+    doors: 2,
+    story: 2,
+    scenarios: 2,
+    categories: 2,
+    quiz: 2,
+    result: 3,
+    chat: 4,
+  }
+  const currentStep = STAGE_STEP[stage]
+
+  // Move focus to the stage heading when the stage changes, so keyboard and
+  // screen-reader users are told what just appeared (not on first mount).
+  useEffect(() => {
+    if (!mountedRef.current) {
+      mountedRef.current = true
+      return
+    }
+    stageRef.current?.focus()
+  }, [stage])
   const [safeSteps, setSafeSteps] = useState<(SafeStep & { done: boolean; skipped: boolean })[]>([])
   const [planLoading, setPlanLoading] = useState(false)
 
@@ -609,7 +634,7 @@ export function SupportPage() {
     <button
       type="button"
       onClick={() => setStage('chat')}
-      className="touch-target rounded-2xl bg-rose-700 px-6 py-3 text-lg font-extrabold text-white hover:bg-rose-800"
+      className="touch-target rounded-2xl bg-teal-800 px-6 py-3 text-lg font-extrabold text-white hover:bg-teal-900"
     >
       {t('supportFlow.askAnything')}
     </button>
@@ -619,6 +644,36 @@ export function SupportPage() {
     <div>
       <h1 className="text-3xl font-extrabold">{t('support.title')}</h1>
       <p className="mt-2 max-w-3xl text-lg">{t('support.intro')}</p>
+
+      <nav aria-label={t('supportFlow.stage.label')} className="mt-4">
+        <ol className="flex flex-wrap gap-2">
+          {[1, 2, 3, 4].map((n) => (
+            <li
+              key={n}
+              aria-current={n === currentStep ? 'step' : undefined}
+              className={`rounded-full px-4 py-1 text-base font-bold ${
+                n === currentStep
+                  ? 'bg-teal-800 text-white'
+                  : n < currentStep
+                    ? 'bg-teal-100 text-teal-950'
+                    : 'bg-stone-100 text-stone-600'
+              }`}
+            >
+              {n}.{' '}
+              {n === 1
+                ? t('supportFlow.stage.safety')
+                : n === 2
+                  ? t('supportFlow.stage.tell')
+                  : n === 3
+                    ? t('supportFlow.stage.understand')
+                    : t('supportFlow.stage.next')}
+            </li>
+          ))}
+        </ol>
+      </nav>
+      <h2 ref={stageRef} tabIndex={-1} className="sr-only">
+        {t('supportFlow.stage.current', { step: currentStep })}
+      </h2>
 
       <section
           aria-label={t('blind.voiceMode')}
@@ -641,7 +696,7 @@ export function SupportPage() {
                 }
               }}
               className={`touch-target min-h-[4rem] flex-1 rounded-2xl px-8 py-4 text-2xl font-extrabold text-white ${
-                recorder.status === 'recording' ? 'bg-red-700 hover:bg-red-800' : 'bg-rose-700 hover:bg-rose-800'
+                recorder.status === 'recording' ? 'bg-red-700 hover:bg-red-800' : 'bg-teal-800 hover:bg-teal-900'
               } disabled:opacity-50`}
             >
               🎤 {recorder.status === 'recording' ? t('blind.stopListening') : t('blind.tapToTalk')}
@@ -747,7 +802,7 @@ export function SupportPage() {
                 <button
                   type="button"
                   onClick={() => void navigate('/help')}
-                  className="touch-target rounded-xl bg-rose-700 px-5 py-3 font-extrabold text-white hover:bg-rose-800"
+                  className="touch-target rounded-xl bg-teal-800 px-5 py-3 font-extrabold text-white hover:bg-teal-900"
                 >
                   {t('nav.help')} →
                 </button>
@@ -841,7 +896,7 @@ export function SupportPage() {
               type="button"
               onClick={() => void submitStory()}
               disabled={!storyText.trim()}
-              className="touch-target rounded-2xl bg-rose-700 px-6 py-3 text-lg font-extrabold text-white hover:bg-rose-800 disabled:opacity-50"
+              className="touch-target rounded-2xl bg-teal-800 px-6 py-3 text-lg font-extrabold text-white hover:bg-teal-900 disabled:opacity-50"
             >
               {t('supportFlow.storyContinue')} →
             </button>
@@ -898,7 +953,7 @@ export function SupportPage() {
               type="button"
               onClick={() => void submitScenarios()}
               disabled={selectedCards.length === 0}
-              className="touch-target rounded-2xl bg-rose-700 px-6 py-3 text-lg font-extrabold text-white hover:bg-rose-800 disabled:opacity-50"
+              className="touch-target rounded-2xl bg-teal-800 px-6 py-3 text-lg font-extrabold text-white hover:bg-teal-900 disabled:opacity-50"
             >
               {t('supportFlow.scenariosDone')} →
             </button>
@@ -1128,7 +1183,7 @@ export function SupportPage() {
                       <button
                         type="button"
                         onClick={openCaseFormAndGoChat}
-                        className="touch-target rounded-2xl bg-rose-700 px-6 py-3 text-lg font-extrabold text-white hover:bg-rose-800"
+                        className="touch-target rounded-2xl bg-teal-800 px-6 py-3 text-lg font-extrabold text-white hover:bg-teal-900"
                       >
                         🛡{t('supportFlow.actionCase')}
                       </button>
@@ -1143,7 +1198,7 @@ export function SupportPage() {
                     <button
                       type="button"
                       onClick={() => advanceStep(current.id, true)}
-                      className="touch-target rounded-2xl bg-rose-700 px-6 py-3 text-lg font-extrabold text-white hover:bg-rose-800"
+                      className="touch-target rounded-2xl bg-teal-800 px-6 py-3 text-lg font-extrabold text-white hover:bg-teal-900"
                     >
                       ✅ {t('supportFlow.doneNext')}
                     </button>
@@ -1201,7 +1256,7 @@ export function SupportPage() {
             <button
               type="button"
               onClick={() => setStage('chat')}
-              className="touch-target rounded-2xl bg-rose-700 px-6 py-3 text-lg font-extrabold text-white hover:bg-rose-800"
+              className="touch-target rounded-2xl bg-teal-800 px-6 py-3 text-lg font-extrabold text-white hover:bg-teal-900"
             >
               {t('supportFlow.continueChat')}
             </button>
@@ -1280,7 +1335,7 @@ export function SupportPage() {
                             key={suggestion}
                             type="button"
                             onClick={() => void navigate(CHAT_SUGGESTION_LINKS[0] ?? '/dashboard')}
-                            className="touch-target rounded-xl bg-rose-700 px-4 py-2 font-extrabold text-white hover:bg-rose-800"
+                            className="touch-target rounded-xl bg-teal-800 px-4 py-2 font-extrabold text-white hover:bg-teal-900"
                           >
                             {suggestion} →
                           </button>
@@ -1434,7 +1489,7 @@ export function SupportPage() {
               onClick={() => {
                 if (audioRef.current) unlockAudio(audioRef.current)
               }}
-              className="touch-target self-start rounded-2xl bg-rose-700 px-6 py-3 text-lg font-extrabold text-white hover:bg-rose-800 disabled:opacity-50"
+              className="touch-target self-start rounded-2xl bg-teal-800 px-6 py-3 text-lg font-extrabold text-white hover:bg-teal-900 disabled:opacity-50"
             >
               {t('support.send')}
             </button>
@@ -1607,7 +1662,7 @@ export function SupportPage() {
                   <button
                     type="submit"
                     disabled={!caseConsent || caseSummary.trim().length < 10}
-                    className="touch-target rounded-2xl bg-rose-700 px-6 py-3 text-lg font-extrabold text-white hover:bg-rose-800 disabled:opacity-50"
+                    className="touch-target rounded-2xl bg-teal-800 px-6 py-3 text-lg font-extrabold text-white hover:bg-teal-900 disabled:opacity-50"
                   >
                     🛡{t('cases.sendCase')}
                   </button>

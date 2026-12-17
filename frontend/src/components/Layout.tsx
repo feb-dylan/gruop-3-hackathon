@@ -5,32 +5,24 @@ import { Link, NavLink, Outlet } from 'react-router'
 import { hasPin, verifyPin } from '../lib/pin'
 import { useApp } from '../state'
 
-const NAV_SECTIONS = [
-  {
-    titleKey: 'nav.sectionMain',
-    items: [
-      { to: '/', key: 'nav.home' },
-      { to: '/dashboard', key: 'nav.dashboard' },
-      { to: '/support', key: 'nav.support' },
-      { to: '/rights', key: 'nav.rights' },
-    ],
-  },
-  {
-    titleKey: 'nav.sectionProtect',
-    items: [
-      { to: '/digital-safety', key: 'nav.digitalSafety' },
-      { to: '/journal', key: 'nav.journal' },
-      { to: '/my-case', key: 'mycase.nav' },
-    ],
-  },
-  {
-    titleKey: 'nav.sectionHelp',
-    items: [
-      { to: '/safety-plan', key: 'nav.safetyPlan' },
-      { to: '/help', key: 'nav.help' },
-      { to: '/helper', key: 'nav.helper' },
-    ],
-  },
+const NAV_PRIMARY = [
+  { to: '/support', key: 'nav.support' },
+  { to: '/rights', key: 'nav.rights' },
+] as const
+
+const NAV_REST = [
+  { to: '/digital-safety', key: 'nav.digitalSafety' },
+  { to: '/journal', key: 'nav.journal' },
+  { to: '/my-case', key: 'mycase.nav' },
+  { to: '/safety-plan', key: 'nav.safetyPlan' },
+  { to: '/help', key: 'nav.help' },
+  { to: '/helper', key: 'nav.helper' },
+] as const
+
+const HOME_MENU = [
+  { to: '/', key: 'nav.home', end: true },
+  { to: '/dashboard', key: 'nav.dashboard', end: false },
+  { to: '/rights', key: 'nav.rights', end: false },
 ] as const
 
 /**
@@ -229,10 +221,6 @@ export function Layout() {
         Skip to content
       </a>
 
-      <div className="border-b border-stone-200 bg-stone-50 px-4 py-2 text-center text-sm font-bold text-stone-600" role="status">
-        {t('app.demoBanner')}
-      </div>
-
       <header className="border-b border-stone-200 bg-white text-stone-900">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3">
           <Link to="/" className="flex items-center gap-2 text-xl font-extrabold">
@@ -307,36 +295,63 @@ export function Layout() {
         </div>
       </header>
 
-      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 lg:flex-row">
-        <aside className="w-full shrink-0 lg:w-60">
-          <nav aria-label={t('nav.menu')} className="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-stone-200">
-            {NAV_SECTIONS.map((section) => (
-              <div key={section.titleKey} className="mb-3 last:mb-0">
-                <p className="px-2 pb-1 text-sm font-extrabold uppercase tracking-wide text-stone-500">
-                  {t(section.titleKey)}
-                </p>
-                <ul className="space-y-1">
-                  {section.items.map((item) => (
-                    <li key={item.to}>
-                      <NavLink
-                        to={item.to}
-                        end={item.to === '/'}
-                        className={({ isActive }) =>
-                          `touch-target flex items-center rounded-lg px-3 py-2 text-base ${
-                            isActive ? 'bg-teal-800 font-bold text-white' : 'hover:bg-stone-100'
-                          }`
-                        }
-                      >
-                        {t(item.key)}
-                      </NavLink>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </nav>
-        </aside>
+      <nav
+        aria-label={t('nav.menu')}
+        className="border-b border-stone-200 bg-white"
+      >
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-1 px-4 py-2">
+          <details className="relative">
+            <summary className="touch-target flex cursor-pointer list-none items-center rounded-lg bg-stone-100 px-3 py-2 text-base font-bold hover:bg-stone-200">
+              🏠 {t('nav.home')} ▾
+            </summary>
+            <div className="absolute z-10 mt-2 flex w-56 flex-col rounded-xl border border-stone-200 bg-white p-2 shadow-lg">
+              {HOME_MENU.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  className={({ isActive }) =>
+                    `rounded-lg px-3 py-2 font-bold ${
+                      isActive ? 'bg-teal-800 text-white' : 'hover:bg-stone-100'
+                    }`
+                  }
+                >
+                  {t(item.key)}
+                </NavLink>
+              ))}
+            </div>
+          </details>
+          {NAV_PRIMARY.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className={({ isActive }) =>
+                `touch-target flex items-center rounded-lg px-3 py-2 text-base ${
+                  isActive ? 'bg-teal-800 font-bold text-white' : 'hover:bg-stone-100'
+                }`
+              }
+            >
+              {t(item.key)}
+            </NavLink>
+          ))}
+          <span aria-hidden="true" className="mx-1 hidden h-6 w-px bg-stone-200 sm:block" />
+          {NAV_REST.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className={({ isActive }) =>
+                `touch-target flex items-center rounded-lg px-3 py-2 text-base ${
+                  isActive ? 'bg-teal-800 font-bold text-white' : 'hover:bg-stone-100'
+                }`
+              }
+            >
+              {t(item.key)}
+            </NavLink>
+          ))}
+        </div>
+      </nav>
 
+      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6">
         <main id="main" className="min-w-0 flex-1">
           <Outlet />
         </main>

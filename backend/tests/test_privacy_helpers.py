@@ -66,7 +66,43 @@ def test_delete_account_requires_password_and_removes_everything():
         conn.close()
 
 
-def test_helper_apply_verify_block_flow():
+def test_helper_letter_upload_and_admin_read():
+    helper_client, helper_name, _ = _new_user("letter")
+    # Must apply first.
+    early = helper_client.post(
+        "/api/helpers/letter", content=b"%PDF-1.4 fake", headers={"Content-Type": "application/pdf"}
+    )
+    assert early.status_code == 422
+
+    helper_client.post(
+        "/api/helpers/apply",
+        json={"display_name": "Ko Aung", "bio": "Listening", "region": "Mandalay", "languages": "Burmese"},
+    )
+    pdf = b"%PDF-1.4\n% fake NGO letter for tests\n"
+    r = helper_client.post(
+        "/api/helpers/letter",
+        content=pdf,
+        headers={"Content-Type": "application/pdf", "X-File-Name": "ngo-letter.pdf"},
+    )
+    assert r.status_code == 200
+    assert r.json()["letter_name"] == "ngo-letter.pdf"
+
+    # Public helper list never exposes the file, only the letter's name (and none until verified).
+    assert all("letter_path" not in h for h in TestClient(app).get("/api/helpers").json())
+
+    admin_client, admin_name, _ = _new_user("letteradmin")
+    _promote(admin_name)
+    admin_client = TestClient(app)
+    admin_client.post("/api/auth/login", json={"username": admin_name, "password": "correct-horse-1"})
+    listing = admin_client.get("/api/admin/helpers").json()
+    target = next(h for h in listing if h["display_name"] == "Ko Aung")
+    assert target["letter_name"] == "ngo-letter.pdf"
+
+    letter = admin_client.get(f"/api/admin/helpers/{target['user_id']}/letter")
+    assert letter.status_code == 200
+    assert letter.content == pdf
+    assert helper_client.get(f"/api/admin/helpers/{target['user_id']}/letter").status_code == 403
+
     helper_client, helper_name, _ = _new_user("helper")
     r = helper_client.post(
         "/api/helpers/apply",

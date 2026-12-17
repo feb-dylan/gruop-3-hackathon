@@ -393,6 +393,14 @@
       "unsafe_device": "This device may not be safe to use. A safer device (for example a trusted person's phone or a library computer) may be better for sensitive searches.",
       "no_trusted_person": "Note: you do not currently have a trusted person to contact. The Safety Plan can help you think of safer contacts.",
       "no_essentials_access": "Note: money, transport, documents, phone, or medicine may be hard to access quickly. The Safety Plan checklist covers preparing these."
+    },
+    "stage": {
+      "label": "Progress through support",
+      "safety": "Safety",
+      "tell": "Tell us",
+      "understand": "Understand",
+      "next": "Next steps",
+      "current": "You are now at step {{step}}."
     }
   },
   "rights2": {
@@ -595,7 +603,8 @@
     "helperStatus_verified": "Verified",
     "helperStatus_blocked": "Blocked",
     "verifyHelper": "Verify",
-    "blockHelper": "Block"
+    "blockHelper": "Block",
+    "viewLetter": "View NGO letter"
   },
   "mycase": {
     "nav": "My Case",
@@ -678,6 +687,10 @@
     "bio": "Short description (what you can help with)",
     "applyBtn": "Apply as a helper",
     "appliedPending": "Application received. An administrator will review it.",
-    "applyError": "Could not send your application. Please try again."
+    "applyError": "Could not send your application. Please try again.",
+    "letterLabel": "NGO recommendation letter (PDF or photo)",
+    "letterHint": "A letter from an NGO confirming you work as a helper. Only the admin/helper reviewer can read it — it is never shown publicly.",
+    "appliedWithLetter": "Application and letter received. An administrator will review them.",
+    "applyOnProfile": "Apply on your profile page"
   }
 }

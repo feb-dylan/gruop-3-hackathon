@@ -198,7 +198,7 @@ export function SafetyPlanPage() {
       <div className="mt-4 flex flex-wrap gap-3">
         <Link
           to="/journal"
-          className="touch-target flex items-center rounded-xl bg-rose-700 px-5 py-3 font-bold text-white hover:bg-rose-800"
+          className="touch-target flex items-center rounded-xl bg-teal-800 px-5 py-3 font-bold text-white hover:bg-teal-900"
         >
           {t('safety.goJournal')}
         </Link>

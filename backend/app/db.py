@@ -167,6 +167,16 @@ def init_db() -> None:
             conn.execute("UPDATE support_cases SET status = 'submitted' WHERE status = 'pending'")
             conn.execute("UPDATE support_cases SET status = 'reviewing' WHERE status = 'reviewed'")
             conn.commit()
+            # Migration: helper verification letter (NGO letter uploaded by the applicant,
+            # readable/downloadable only by the admin/helper reviewer).
+            helper_cols = {r[1] for r in conn.execute("PRAGMA table_info(helpers)").fetchall()}
+            for col, ddl in {
+                "letter_name": "ALTER TABLE helpers ADD COLUMN letter_name TEXT NOT NULL DEFAULT ''",
+                "letter_path": "ALTER TABLE helpers ADD COLUMN letter_path TEXT NOT NULL DEFAULT ''",
+            }.items():
+                if col not in helper_cols:
+                    conn.execute(ddl)
+            conn.commit()
             # Demo seed documents were removed from the codebase (2026-12-17):
             # purge any already seeded in existing local databases.
             conn.execute("DELETE FROM legal_documents WHERE demo = 1")

@@ -356,7 +356,7 @@ export function AdminPage() {
                   <button
                     type="button"
                     onClick={() => void makePacket()}
-                    className="touch-target rounded-xl bg-rose-700 px-5 py-3 font-extrabold text-white hover:bg-rose-800"
+                    className="touch-target rounded-xl bg-teal-800 px-5 py-3 font-extrabold text-white hover:bg-teal-900"
                   >
                     {t('admin.preparePacket')}
                   </button>
@@ -448,6 +448,16 @@ export function AdminPage() {
                   {t(`admin.helperStatus_${h.status}`)}
                 </span>
                 {h.region && <span className="text-sm">{h.region}</span>}
+                {h.letter_name && (
+                  <a
+                    href={`/api/admin/helpers/${h.user_id}/letter`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="touch-target rounded-lg bg-amber-100 px-3 py-1 font-bold text-amber-950 hover:bg-amber-200"
+                  >
+                    📄 {t('admin.viewLetter')}
+                  </a>
+                )}
                 <div className="ms-auto flex gap-2">
                   {h.status !== 'verified' && (
                     <button

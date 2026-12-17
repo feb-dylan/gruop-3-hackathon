@@ -81,7 +81,7 @@ export function RegisterPage() {
         <button
           type="submit"
           disabled={busy}
-          className="touch-target w-full rounded-xl bg-rose-700 px-5 py-3 text-lg font-extrabold text-white hover:bg-rose-800 disabled:opacity-50"
+          className="touch-target w-full rounded-xl bg-teal-800 px-5 py-3 text-lg font-extrabold text-white hover:bg-teal-900 disabled:opacity-50"
         >
           {t('auth.registerBtn')}
         </button>

@@ -20,7 +20,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 from app import db
@@ -1087,6 +1087,7 @@ class HelperApply(BaseModel):
 
 
 def _helper_public(row) -> dict:
+    keys = row.keys()
     return {
         "user_id": row["user_id"],
         "display_name": row["display_name"],
@@ -1095,6 +1096,7 @@ def _helper_public(row) -> dict:
         "languages": row["languages"],
         "status": row["status"],
         "verified_at": row["verified_at"],
+        "letter_name": row["letter_name"] if "letter_name" in keys else "",
     }
 
 
@@ -1136,6 +1138,69 @@ def helpers_public() -> list[dict]:
         return [_helper_public(r) for r in rows]
     finally:
         conn.close()
+
+
+# The NGO recommendation letter proves a helper is vouched for. Stored on the
+# server (not device-only) because the admin must read it; never listed publicly.
+HELPER_LETTER_DIR = Path(__file__).resolve().parent.parent / "data" / "helper_letters"
+MAX_LETTER_BYTES = 5 * 1024 * 1024
+LETTER_TYPES = {
+    "application/pdf": ".pdf",
+    "image/png": ".png",
+    "image/jpeg": ".jpg",
+}
+
+
+@app.post("/api/helpers/letter")
+async def upload_helper_letter(request: Request):
+    user, _profile = _session_user(request)
+    if user is None:
+        return _unauthorized()
+    conn = db.connect()
+    try:
+        row = conn.execute("SELECT user_id FROM helpers WHERE user_id = ?", (user["id"],)).fetchone()
+        if row is None:
+            return JSONResponse(status_code=422, content={"detail": {"code": "apply_first"}})
+        data = await request.body()
+        if len(data) > MAX_LETTER_BYTES:
+            return JSONResponse(status_code=413, content={"detail": {"code": "too_large"}})
+        content_type = (request.headers.get("content-type") or "").split(";")[0].strip().lower()
+        if content_type not in LETTER_TYPES:
+            return JSONResponse(status_code=415, content={ "detail": {"code": "unsupported_type"}})
+        if not data.startswith((b"%PDF", b"\x89PNG", b"\xff\xd8")):
+            return JSONResponse(status_code=415, content={"detail": {"code": "unsupported_type"}})
+        HELPER_LETTER_DIR.mkdir(parents=True, exist_ok=True)
+        digest = hashlib.sha256(data).hexdigest()[:12]
+        suffix = LETTER_TYPES[content_type]
+        path = HELPER_LETTER_DIR / f"helper-{user['id']}-{digest}{suffix}"
+        path.write_bytes(data)
+        original = (request.headers.get("x-file-name") or f"letter{suffix}")[:100]
+        conn.execute(
+            "UPDATE helpers SET letter_name = ?, letter_path = ? WHERE user_id = ?",
+            (original, path.name, user["id"]),
+        )
+        conn.commit()
+        return {"status": "saved", "letter_name": original}
+    finally:
+        conn.close()
+
+
+@app.get("/api/admin/helpers/{user_id}/letter")
+def admin_helper_letter(user_id: int, request: Request):
+    _admin, err = _require_admin(request)
+    if err:
+        return err
+    conn = db.connect()
+    try:
+        row = conn.execute("SELECT letter_name, letter_path FROM helpers WHERE user_id = ?", (user_id,)).fetchone()
+    finally:
+        conn.close()
+    if row is None or not row["letter_path"]:
+        return JSONResponse(status_code=404, content={"detail": {"code": "letter_not_found"}})
+    path = HELPER_LETTER_DIR / row["letter_path"]
+    if not path.is_file():
+        return JSONResponse(status_code=404, content={"detail": {"code": "letter_not_found"}})
+    return FileResponse(path, filename=row["letter_name"] or path.name)
 
 
 @app.get("/api/admin/helpers")
@@ -1183,8 +1248,6 @@ def helper_set_status(user_id: int, body: HelperStatus, request: Request):
 # links like /support or /journal survive a reload (client router takes over).
 
 if FRONTEND_DIST.is_dir():
-    from fastapi.responses import FileResponse
-
     _DIST_ROOT = FRONTEND_DIST.resolve()
 
     @app.get("/{full_path:path}", include_in_schema=False)

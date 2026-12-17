@@ -269,7 +269,7 @@ export function RightsPage() {
                 )}
                 <Link
                   to={`/support?ask=${encodeURIComponent(`${t('rights2.askAiPrefix')} ${title(hit)}`)}`}
-                  className="touch-target flex items-center rounded-xl bg-rose-700 px-4 py-2 font-bold text-white hover:bg-rose-800"
+                  className="touch-target flex items-center rounded-xl bg-teal-800 px-4 py-2 font-bold text-white hover:bg-teal-900"
                 >
                   {t('rights2.askAi')}
                 </Link>

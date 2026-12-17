@@ -293,7 +293,7 @@ export function JournalPage() {
         <div className="flex flex-wrap gap-2 sm:col-span-2">
           <button
             type="submit"
-            className="touch-target rounded-xl bg-rose-700 px-5 py-3 font-extrabold text-white hover:bg-rose-800"
+            className="touch-target rounded-xl bg-teal-800 px-5 py-3 font-extrabold text-white hover:bg-teal-900"
           >
             {editingId ? t('journal.saveChanges') : t('journal.add')}
           </button>
