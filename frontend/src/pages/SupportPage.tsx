@@ -1674,6 +1674,11 @@ export function SupportPage() {
                     {t('supportFlow.back')}
                   </button>
                 </div>
+                {(!caseConsent || caseSummary.trim().length < 10) && (
+                  <p className="mt-2 text-base font-bold text-amber-900">
+                    {!caseConsent ? t('cases.needConsent') : t('cases.needSummary')}
+                  </p>
+                )}
               </form>
             )}
           </div>

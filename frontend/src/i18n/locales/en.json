@@ -557,7 +557,9 @@
     },
     "consentRequired": "Please tick the consent box to send your case.",
     "sentOk": "Case sent. Reference #{{id}}. Thank you for trusting us.",
-    "error": "Could not send your case. Please try again."
+    "error": "Could not send your case. Please try again.",
+    "needConsent": "Tick the consent box above to send your case.",
+    "needSummary": "Write at least a short sentence about what happened (10+ characters) before sending."
   },
   "admin": {
     "title": "Support Desk (Helper)",
