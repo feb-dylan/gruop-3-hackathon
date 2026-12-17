@@ -437,6 +437,90 @@ def update_profile(body: ProfileUpdate, request: Request):
     return {"user": _public_user(user_row), "profile": _public_profile(profile)}
 
 
+# --- Blind mode: speech-to-text / text-to-speech (lazy MyETSI models) --------
+# Audio is processed transiently in memory and never stored or logged.
+
+MAX_AUDIO_BYTES = 10 * 1024 * 1024
+
+
+def _voice_error(status: int, code: str, message: str) -> JSONResponse:
+    return JSONResponse(status_code=status, content={"detail": {"code": code, "message": message}})
+
+
+@app.get("/api/speech/capabilities")
+def speech_capabilities() -> dict:
+    from app.voice import capabilities
+
+    return capabilities()
+
+
+@app.post("/api/speech/transcribe")
+async def speech_transcribe(request: Request, language: str = "my"):
+    from fastapi.concurrency import run_in_threadpool
+
+    from app.utils.audio import format_for_content_type, sniff_format
+    from app.voice import VoiceUnavailableError, get_stt
+
+    data = await request.body()
+    if len(data) > MAX_AUDIO_BYTES:
+        return _voice_error(413, "too_large", "Recording is too large.")
+    fmt = format_for_content_type(request.headers.get("content-type")) or sniff_format(data)
+    if fmt is None:
+        return _voice_error(415, "unsupported_type", "Unsupported audio format.")
+    try:
+        service = get_stt("en" if language == "en" else "my")
+    except VoiceUnavailableError:
+        return _voice_error(503, "voice_unavailable", "Voice recognition is not available on this server.")
+    from app.services.audio_processor import AudioError
+
+    try:
+        result = await run_in_threadpool(service.transcribe, data, fmt)
+    except AudioError as exc:
+        return _voice_error(422, exc.code, "Could not understand the recording.")
+    except Exception:
+        return _voice_error(500, "transcription_failed", "Speech recognition failed.")
+    return {
+        "text": result.text,
+        "language": result.language,
+        "engine": result.engine,
+        "duration_seconds": result.duration_seconds,
+    }
+
+
+class SynthesizeRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=600)
+    language: str = Field(default="my", pattern="^(en|my)$")
+
+
+@app.post("/api/speech/synthesize")
+async def speech_synthesize(body: SynthesizeRequest):
+    from fastapi.concurrency import run_in_threadpool
+    from fastapi.responses import Response as StarletteResponse
+
+    from app.voice import VoiceUnavailableError, get_tts
+
+    try:
+        service = get_tts(body.language)
+    except VoiceUnavailableError:
+        return _voice_error(503, "voice_unavailable", "The speaking voice is not available on this server.")
+    from app.services.text_to_speech import NothingToSayError
+    try:
+        result = await run_in_threadpool(service.synthesize, body.text.strip())
+    except NothingToSayError:
+        return _voice_error(422, "nothing_to_say", "Nothing to say.")
+    except Exception:
+        return _voice_error(500, "synthesis_failed", "Speech synthesis failed.")
+    return StarletteResponse(
+        content=result.audio,
+        media_type="audio/wav",
+        headers={
+            "X-Audio-Duration": str(result.duration_seconds),
+            "X-TTS-Engine": result.engine,
+            "Cache-Control": "no-store",
+        },
+    )
+
+
 # --- Serve the built frontend (single-command demo) --------------------------
 # Mounted last so /api/* routes win. In dev, Vite serves the frontend instead.
 

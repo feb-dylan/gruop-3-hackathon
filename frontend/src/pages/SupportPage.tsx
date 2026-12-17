@@ -1,8 +1,10 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 
+import { useAudioRecorder } from '../hooks/useAudioRecorder'
 import {
+  ApiError,
   answerLanguage,
   assessQuiz,
   fetchQuiz,
@@ -11,6 +13,8 @@ import {
   type ChatResult,
   type QuizData,
 } from '../lib/api'
+import { splitForSpeech, synthesizeSpeech, transcribeAudio } from '../lib/speech'
+import { useApp } from '../state'
 
 interface Message {
   role: 'user' | 'assistant'
@@ -44,6 +48,112 @@ export function SupportPage() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const lang = answerLanguage(i18n.language)
+  const { blindMode, blindLang } = useApp()
+  const [voiceStatus, setVoiceStatus] = useState('')
+  const [speaking, setSpeaking] = useState(false)
+  const audioRef = useRef<HTMLAudioElement | null>(null)
+  const speakRunRef = useRef(0)
+  const speakAbortRef = useRef<AbortController | null>(null)
+  const playResolveRef = useRef<(() => void) | null>(null)
+
+  function stopSpeaking() {
+    speakRunRef.current += 1
+    speakAbortRef.current?.abort()
+    const audio = audioRef.current
+    if (audio) {
+      audio.pause()
+      audio.removeAttribute('src')
+    }
+    playResolveRef.current?.()
+    playResolveRef.current = null
+    setSpeaking(false)
+    setVoiceStatus('')
+  }
+
+  function playUrl(url: string): Promise<void> {
+    return new Promise((resolve) => {
+      const audio = audioRef.current
+      if (!audio) {
+        resolve()
+        return
+      }
+      playResolveRef.current = resolve
+      audio.src = url
+      audio.onended = () => {
+        playResolveRef.current = null
+        resolve()
+      }
+      audio.onerror = () => {
+        playResolveRef.current = null
+        resolve()
+      }
+      void audio.play().catch(() => resolve())
+    })
+  }
+
+  async function speakReply(text: string) {
+    const run = ++speakRunRef.current
+    speakAbortRef.current?.abort()
+    const controller = new AbortController()
+    speakAbortRef.current = controller
+    setSpeaking(true)
+    setVoiceStatus(t('blind.speaking'))
+    try {
+      for (const segment of splitForSpeech(text)) {
+        if (run !== speakRunRef.current || controller.signal.aborted) break
+        let blob: Blob
+        try {
+          blob = await synthesizeSpeech(segment, blindLang, controller.signal)
+        } catch {
+          break
+        }
+        if (run !== speakRunRef.current) break
+        const url = URL.createObjectURL(blob)
+        try {
+          await playUrl(url)
+        } finally {
+          URL.revokeObjectURL(url)
+        }
+      }
+    } finally {
+      if (run === speakRunRef.current) {
+        setSpeaking(false)
+        setVoiceStatus('')
+      }
+    }
+  }
+
+  async function handleRecording(recording: { blob: Blob }) {
+    setVoiceStatus(t('blind.processing'))
+    try {
+      const text = await transcribeAudio(recording.blob, blindLang)
+      if (!text.trim()) {
+        setVoiceStatus(t('blind.recErrors.generic'))
+        return
+      }
+      setStage('chat')
+      setVoiceStatus(t('blind.heardYou', { text }))
+      await send(text)
+    } catch (err) {
+      const code = err instanceof ApiError ? err.code : 'generic'
+      setVoiceStatus(
+        code === 'voice_unavailable'
+          ? t('blind.voiceUnavailable')
+          : t('blind.recErrors.generic'),
+      )
+    }
+  }
+
+  const recorder = useAudioRecorder({
+    silenceStopMs: 2000,
+    onStart: () => {
+      stopSpeaking()
+      setVoiceStatus(t('blind.listening'))
+    },
+    onStop: (rec) => void handleRecording(rec),
+    onError: (code) =>
+      setVoiceStatus(t(`blind.recErrors.${code}`, { defaultValue: t('blind.recErrors.generic') })),
+  })
 
   const [stage, setStage] = useState<Stage>('categories')
   const [quiz, setQuiz] = useState<QuizData | null>(null)
@@ -100,6 +210,7 @@ export function SupportPage() {
     try {
       const chatResult = await sendSupportChat(trimmed, lang)
       setMessages((prev) => [...prev, { role: 'assistant', text: chatResult.reply, result: chatResult }])
+      if (blindMode) void speakReply(chatResult.reply)
     } catch {
       setChatError(true)
     } finally {
@@ -126,6 +237,46 @@ export function SupportPage() {
     <div>
       <h1 className="text-3xl font-extrabold">{t('support.title')}</h1>
       <p className="mt-2 max-w-3xl text-lg">{t('support.intro')}</p>
+
+      {blindMode && (
+        <section
+          aria-label={t('blind.voiceMode')}
+          className="mt-4 rounded-2xl bg-teal-900 p-5 text-white shadow"
+        >
+          <h2 className="text-xl font-extrabold">
+            🎧 {t('blind.voiceMode')} ({blindLang === 'en' ? 'English' : 'မြန်မာ'})
+          </h2>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              aria-pressed={recorder.status === 'recording'}
+              disabled={busy || recorder.status === 'requesting'}
+              onClick={() => {
+                if (recorder.status === 'recording') recorder.stop()
+                else void recorder.start()
+              }}
+              className={`touch-target min-h-[4rem] flex-1 rounded-2xl px-8 py-4 text-2xl font-extrabold text-white ${
+                recorder.status === 'recording' ? 'bg-red-700 hover:bg-red-800' : 'bg-rose-700 hover:bg-rose-800'
+              } disabled:opacity-50`}
+            >
+              🎤 {recorder.status === 'recording' ? t('blind.stopListening') : t('blind.tapToTalk')}
+            </button>
+            {speaking && (
+              <button
+                type="button"
+                onClick={stopSpeaking}
+                className="touch-target rounded-2xl bg-white px-6 py-3 text-lg font-extrabold text-teal-950 hover:bg-stone-100"
+              >
+                ⏹ {t('blind.stopSpeaking')}
+              </button>
+            )}
+          </div>
+          <p role="status" aria-live="polite" className="mt-2 min-h-[1.75rem] text-lg font-bold">
+            {voiceStatus}
+          </p>
+          <audio ref={audioRef} className="sr-only" aria-hidden="true" tabIndex={-1} />
+        </section>
+      )}
 
       {stage === 'categories' && (
         <section aria-label={t('supportFlow.chooseCategory')} className="mt-6">

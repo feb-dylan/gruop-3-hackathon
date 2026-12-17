@@ -15,3 +15,6 @@ frontend/dist/
 # local data (journal exports etc. never committed)
 exports/
 *.db
+
+# blind-mode model weights (copied from MyETSI on this laptop; never committed)
+backend/models/

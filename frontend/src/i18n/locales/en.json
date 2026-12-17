@@ -303,5 +303,30 @@
     "photo": "Photo",
     "audio": "Audio",
     "video": "Video"
+  },
+  "blind": {
+    "gateTitle": "Voice mode for blind women",
+    "gateText": "HerShield can listen to your voice and speak the answers aloud, in Burmese or English. Are you blind or visually impaired, and would you like voice mode?",
+    "gateYes": "Yes — I am blind. Turn on voice mode",
+    "gateNo": "No — continue normally",
+    "voiceMode": "Voice mode",
+    "chooseVoiceLang": "My voice language",
+    "tapToTalk": "Tap to talk",
+    "stopListening": "Tap to stop",
+    "listening": "Listening… speak now.",
+    "processing": "Listening to your recording…",
+    "speaking": "Speaking the answer…",
+    "stopSpeaking": "Stop speaking",
+    "heardYou": "You said: {{text}}",
+    "voiceUnavailable": "Voice is not available on this server right now. You can type instead, or use your screen reader.",
+    "recErrors": {
+      "permission_denied": "Microphone permission was not given. Please allow it in your browser settings.",
+      "unsupported": "This device does not support voice recording.",
+      "insecure_context": "Voice recording needs a secure (HTTPS) connection.",
+      "no_microphone": "No microphone was found.",
+      "mic_busy": "The microphone is being used by another app.",
+      "recording_failed": "Recording failed. Please try again.",
+      "generic": "Recording failed. Please try again."
+    }
   }
 }

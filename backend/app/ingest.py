@@ -31,6 +31,9 @@ FILE_CATEGORY = {
     "child rights law 2019 (en).txt": "sexual",
     "gen service provision myanmar (en).txt": "services",
     "myanmar penal code 1860 (mlis 2019) en.txt": "laws_generic",
+    "nnedv technology safety (en).txt": "digital",
+    "who respect framework (en).txt": "prevention",
+    "case sghc 119-2017 hurt (en).txt": "physical",
 }
 
 

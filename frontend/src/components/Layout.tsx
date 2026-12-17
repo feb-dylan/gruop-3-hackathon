@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Outlet } from 'react-router'
 
+import { BlindGate } from './BlindGate'
 import { quickExit, useApp } from '../state'
 
 const NAV = [
@@ -17,7 +18,7 @@ const NAV = [
 
 export function Layout() {
   const { t, i18n } = useTranslation()
-  const { discreet, toggleDiscreet, user, authLoading, signOut } = useApp()
+  const { discreet, toggleDiscreet, blindMode, blindLang, setBlindMode, user, authLoading, signOut } = useApp()
   const lang = i18n.language === 'en' ? 'en' : 'my'
 
   // Alt+Shift+X = Quick Exit (keyboard equivalent of the button).
@@ -53,6 +54,7 @@ export function Layout() {
         Skip to content
       </a>
 
+      <BlindGate />
       <div className="bg-amber-300 px-4 py-2 text-center text-sm font-bold text-amber-950" role="status">
         {t('app.demoBanner')}
       </div>
@@ -129,6 +131,14 @@ export function Layout() {
                 <option value="en">English</option>
               </select>
             </label>
+            <button
+              type="button"
+              onClick={() => setBlindMode(!blindMode, blindLang)}
+              aria-pressed={blindMode}
+              className="touch-target flex items-center gap-1 rounded-lg bg-white/20 px-3 py-2 text-base font-bold hover:bg-white/30"
+            >
+              🎧 {t('blind.voiceMode')}
+            </button>
             <button
               type="button"
               onClick={toggleDiscreet}

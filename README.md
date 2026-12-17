@@ -59,6 +59,12 @@ in Burmese or English.
    texts and the GEN service-provision report) ingested into two
    language-partitioned KBs (119 chunks) and retrieved by the AI Support
    chat with per-hit provenance. See `docs/KNOWLEDGE_SOURCES.md`.
+9. **Blind / voice mode** — on first arrival the site asks whether she is
+   blind or visually impaired; if yes, she chooses her voice language
+   (Burmese/English) and can ask questions by voice on AI Support and hear
+   answers spoken (local MyETSI ASR/TTS models, copied/adapted; opt-in deps
+   in `backend/requirements-blind.txt`, weights in gitignored
+   `backend/models/`). Toggle anytime in the header (🎧).
 
 ## Run locally
 

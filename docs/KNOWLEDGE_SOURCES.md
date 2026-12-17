@@ -47,6 +47,23 @@ KB totals after Batch 2: **119 chunks (94 en + 25 my)** across 8 files.
 Retrieval scoring now uses token coverage (presence, not repetition) so
 short precise sections (e.g. Telecom §66) outrank long repetitive ones.
 
+## Batch 3 — safety guidance + real case (2026-12-17)
+
+| File | KB | Category | Chunks | Source |
+|---|---|---|---|---|
+| `NNEDV Technology Safety (EN).txt` | en | digital | 14 | NNEDV Safety Net — Technology Safety Plan + Internet & Computer Safety (spyware, safer devices, password/account safety) |
+| `WHO RESPECT Framework (EN).txt` | en | prevention | 25 | WHO/UN Women *RESPECT women* 2nd ed. (2025) — facts + seven prevention strategies |
+| `Case SGHC 119-2017 Hurt (EN).txt` | en | physical | 58 | *Public Prosecutor v Ang Lilian* [2017] SGHC 119 (Singapore High Court) — voluntarily causing hurt to a Myanmar domestic worker; evidence/credibility findings inc. failure-to-seek-help reasoning |
+
+KB totals after Batch 3: **216 chunks (191 en + 25 my)** across 11 files.
+
+Blind/voice mode (2026-12-17): ASR/TTS services copied/adapted from the
+sibling MyETSI project (freococo ASR + MyanmarTTS for Burmese, Whisper +
+Piper for English; weights copied to gitignored `backend/models/`). Chat
+voice questions are transcribed locally — audio is never stored. Deps are
+opt-in via `backend/requirements-blind.txt`; without them voice endpoints
+answer 503 and the app otherwise works unchanged.
+
 Still wanted (future batches): Burmese official PDFs with clean text
 (MLIS Burmese PDFs OCR poorly), Supreme Court judgment PDFs (sample cases),
 NNEDV/WHO safety-planning guides, UN Women VAW handbook excerpts.

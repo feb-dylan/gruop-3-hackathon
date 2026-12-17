@@ -1,0 +1,14 @@
+# Blind-mode voice stack (copied/adapted from MyETSI backend/requirements.txt).
+# Install ONLY if you want voice mode:  pip install -r requirements-blind.txt
+# Without these, the app runs normally and voice endpoints answer 503.
+# CPU-only PyTorch (no CUDA): ~200 MB instead of ~2.5 GB.
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+torch==2.15.0+cpu
+torchaudio==2.11.1+cpu
+av==19.0.2
+numpy==2.5.5
+safetensors==0.8.0
+huggingface_hub==2.4.0
+faster-whisper==1.2.1
+piper-tts==1.8.0

@@ -24,6 +24,9 @@ TEAM_FILES = {
     "Child Rights Law 2019 (EN).txt",
     "Telecommunications Law 2013 (EN).txt",
     "GEN Service Provision Myanmar (EN).txt",
+    "NNEDV Technology Safety (EN).txt",
+    "WHO RESPECT Framework (EN).txt",
+    "Case SGHC 119-2017 Hurt (EN).txt",
 }
 
 
@@ -130,3 +133,22 @@ def test_gen_services_search():
     hits = search_knowledge("available services GBV survivors Myanmar shelter police health", "en")
     assert hits
     assert hits[0]["category"] == "services"
+
+
+def test_nnedv_tech_safety_search():
+    hits = search_knowledge("spyware safer device change passwords monitored computer", "en")
+    assert hits
+    assert hits[0]["source_file"].startswith("NNEDV")
+    assert hits[0]["category"] == "digital"
+
+
+def test_respect_framework_search():
+    hits = search_knowledge("relationship skills strengthened empowerment services ensured poverty reduced", "en")
+    assert hits
+    assert hits[0]["category"] == "prevention"
+
+
+def test_singapore_case_search():
+    hits = search_knowledge("domestic maid victim bruising credibility inconsistencies failure to seek help", "en")
+    assert hits
+    assert any(hit["source_file"].startswith("Case SGHC") for hit in hits)
