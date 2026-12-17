@@ -15,6 +15,7 @@ import {
   type SupportCase,
 } from '../lib/api'
 import { useApp } from '../state'
+import { FaCheckCircle, FaDownload, FaExclamationTriangle, FaFileAlt, FaSyncAlt } from 'react-icons/fa'
 
 const STATUSES = ['submitted', 'reviewing', 'needs_info', 'info_provided', 'packet_ready', 'referred', 'closed'] as const
 
@@ -222,7 +223,7 @@ export function AdminPage() {
           onClick={() => void load()}
           className="touch-target rounded-xl bg-stone-200 px-4 py-2 font-bold hover:bg-stone-300"
         >
-          ↻ {t('admin.refresh')}
+          <FaSyncAlt aria-hidden="true" /> {t('admin.refresh')}
         </button>
         {error && (
           <span className="font-bold text-red-800" role="alert">
@@ -361,7 +362,7 @@ export function AdminPage() {
                 <h3 className="font-extrabold">{t('admin.packetTitle')}</h3>
                 {!selected.consent_police && (
                   <p className="mt-1 text-base font-bold text-amber-900" role="alert">
-                    ⚠{t('admin.consentPolice')}: —
+                    <FaExclamationTriangle aria-hidden="true" />{t('admin.consentPolice')}: —
                   </p>
                 )}
                 <div className="mt-2 flex flex-wrap gap-2">
@@ -378,7 +379,7 @@ export function AdminPage() {
                       onClick={downloadPacket}
                       className="touch-target rounded-xl bg-white px-5 py-3 font-bold ring-2 ring-stone-400 hover:bg-stone-100"
                     >
-                      ⬇ {t('admin.downloadPacket')}
+                      <FaDownload aria-hidden="true" /> {t('admin.downloadPacket')}
                     </button>
                   )}
                 </div>
@@ -420,7 +421,7 @@ export function AdminPage() {
 
               {saved && (
                 <p className="mt-3 rounded-xl bg-teal-100 p-3 font-bold text-teal-950" role="status">
-                  ✅ {t('admin.saved')}
+                  <FaCheckCircle aria-hidden="true" /> {t('admin.saved')}
                 </p>
               )}
               <button
@@ -467,7 +468,7 @@ export function AdminPage() {
                     rel="noreferrer"
                     className="touch-target rounded-lg bg-amber-100 px-3 py-1 font-bold text-amber-950 hover:bg-amber-200"
                   >
-                    📄 {t('admin.viewLetter')}
+                    <FaFileAlt aria-hidden="true" /> {t('admin.viewLetter')}
                   </a>
                 )}
                 <div className="ms-auto flex gap-2">

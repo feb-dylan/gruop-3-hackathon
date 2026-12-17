@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
 import { load, save, STORAGE_KEYS } from '../lib/storage'
+import { FaCompass, FaDownload, FaFileInvoice, FaImage, FaKey, FaMapMarkerAlt, FaMobileAlt, FaUserSecret } from 'react-icons/fa'
 
 type Answer = 'yes' | 'no' | 'unsure'
 type Answers = Partial<Record<string, Answer>>
@@ -15,10 +16,10 @@ interface Snapshot {
 const HISTORY_KEY = 'hershield.digitalHistory.v1'
 
 const GROUPS = [
-  { id: 'accounts', icon: '🔑', questions: ['q1', 'q2', 'q6', 'q5', 'q8'] },
-  { id: 'devices', icon: '📱', questions: ['q4', 'q7', 'q9', 'q11'] },
-  { id: 'location', icon: '📍', questions: ['q3', 'q12', 'q13'] },
-  { id: 'evidence', icon: '🧾', questions: ['q10', 'q14'] },
+  { id: 'accounts', icon: <FaKey aria-hidden="true" />, questions: ['q1', 'q2', 'q6', 'q5', 'q8'] },
+  { id: 'devices', icon: <FaMobileAlt aria-hidden="true" />, questions: ['q4', 'q7', 'q9', 'q11'] },
+  { id: 'location', icon: <FaMapMarkerAlt aria-hidden="true" />, questions: ['q3', 'q12', 'q13'] },
+  { id: 'evidence', icon: <FaFileInvoice aria-hidden="true" />, questions: ['q10', 'q14'] },
 ] as const
 
 const ALL_QUESTIONS = GROUPS.flatMap((g) => [...g.questions])
@@ -54,12 +55,12 @@ const TIP_LINKS: Record<string, string> = {
 }
 
 const GUIDES = [
-  { titleKey: 'digital.locationTitle', textKey: 'digital.locationText', icon: '📍' },
-  { titleKey: 'digital.appPrivacyTitle', textKey: 'digital.appPrivacyText', icon: '🧭' },
-  { titleKey: 'digital.spywareTitle', textKey: 'digital.spywareText', icon: '🕵️' },
-  { titleKey: 'digital.harassTitle', textKey: 'digital.harassText', icon: '🧾' },
-  { titleKey: 'digital.imageTitle', textKey: 'digital.imageText', icon: '🖼️' },
-  { titleKey: 'digital.passwordTitle', textKey: 'digital.passwordText', icon: '🔑' },
+  { titleKey: 'digital.locationTitle', textKey: 'digital.locationText', icon: <FaMapMarkerAlt aria-hidden="true" /> },
+  { titleKey: 'digital.appPrivacyTitle', textKey: 'digital.appPrivacyText', icon: <FaCompass aria-hidden="true" /> },
+  { titleKey: 'digital.spywareTitle', textKey: 'digital.spywareText', icon: <FaUserSecret aria-hidden="true" /> },
+  { titleKey: 'digital.harassTitle', textKey: 'digital.harassText', icon: <FaFileInvoice aria-hidden="true" /> },
+  { titleKey: 'digital.imageTitle', textKey: 'digital.imageText', icon: <FaImage aria-hidden="true" /> },
+  { titleKey: 'digital.passwordTitle', textKey: 'digital.passwordText', icon: <FaKey aria-hidden="true" /> },
 ] as const
 
 interface PlanStep {
@@ -185,7 +186,7 @@ export function DigitalSafetyPage() {
             onClick={exportChecklist}
             className="touch-target rounded-xl bg-white px-4 py-2 font-bold ring-2 ring-stone-400 hover:bg-stone-100"
           >
-            ⬇ {t('rights2.exportDoc')}
+            <FaDownload aria-hidden="true" /> {t('rights2.exportDoc')}
           </button>
         </div>
         {history.length > 0 && (

@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
+import { FaDownload, FaExclamationTriangle } from 'react-icons/fa'
 
 import {
   fetchLegalCategories,
@@ -125,7 +126,7 @@ export function RightsPage() {
       <p className="mt-2 max-w-3xl text-lg">{t('rights.intro')}</p>
 
       <p className="mt-4 rounded-xl bg-amber-100 p-3 font-bold text-amber-950" role="note">
-        ⚠{t('rights.disclaimer')}
+        <FaExclamationTriangle aria-hidden="true" />{t('rights.disclaimer')}
       </p>
 
       <form onSubmit={onSearch} className="mt-4 rounded-2xl bg-white p-4 shadow">
@@ -278,7 +279,7 @@ export function RightsPage() {
                   onClick={() => void exportDoc(hit)}
                   className="touch-target rounded-xl bg-white px-4 py-2 font-bold ring-2 ring-stone-400 hover:bg-stone-100"
                 >
-                  ⬇ {t('rights2.exportDoc')}
+                  <FaDownload aria-hidden="true" /> {t('rights2.exportDoc')}
                 </button>
               </div>
             </li>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { useTranslation } from 'react-i18next'
 
 import { clearPin, hasPin, isUnlocked, lockPin, setPin, unlockPin, validPinFormat, verifyPin } from '../lib/pin'
+import { FaLock, FaLockOpen } from 'react-icons/fa'
 
 type ManageMode = 'set' | 'change' | 'remove'
 
@@ -98,7 +99,7 @@ export function PinGate({ children }: { children: ReactNode }) {
   if (pinExists && !unlocked) {
     return (
       <div className="mx-auto max-w-md rounded-2xl bg-white p-6 shadow">
-        <h1 className="text-2xl font-extrabold">🔒 {t('pin.lockedTitle')}</h1>
+        <h1 className="text-2xl font-extrabold"><FaLock aria-hidden="true" /> {t('pin.lockedTitle')}</h1>
         <p className="mt-2 text-lg">{t('pin.lockedText')}</p>
         <form onSubmit={(e) => void onUnlock(e)} className="mt-4 space-y-3">
           <label className="block">
@@ -122,7 +123,7 @@ export function PinGate({ children }: { children: ReactNode }) {
             type="submit"
             className="touch-target w-full rounded-2xl bg-teal-800 px-6 py-3 text-lg font-extrabold text-white hover:bg-teal-900"
           >
-            🔓 {t('pin.unlock')}
+            <FaLockOpen aria-hidden="true" /> {t('pin.unlock')}
           </button>
         </form>
         <p className="mt-4 text-sm text-stone-600">{t('pin.forgotHint')}</p>
@@ -134,7 +135,7 @@ export function PinGate({ children }: { children: ReactNode }) {
     <>
       <div className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl bg-white p-3 shadow">
         <span className="font-bold">
-          🔒 {pinExists ? t('pin.pinOn') : t('pin.pinOff')}
+          <FaLock aria-hidden="true" /> {pinExists ? t('pin.pinOn') : t('pin.pinOff')}
         </span>
         {pinExists ? (
           <>

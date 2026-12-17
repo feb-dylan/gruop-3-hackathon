@@ -1,4 +1,6 @@
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { FaBalanceScale, FaBook, FaClipboardList, FaCompass, FaHandsHelping, FaHeadphonesAlt } from 'react-icons/fa'
 
 export type WhatNowChoice = 'safety' | 'rights' | 'talk' | 'plan' | 'record' | 'listen'
 
@@ -8,13 +10,13 @@ export type WhatNowChoice = 'safety' | 'rights' | 'talk' | 'plan' | 'record' | '
  */
 export function WhatNow({ onChoose }: { onChoose: (choice: WhatNowChoice) => void }) {
   const { t } = useTranslation()
-  const choices: { code: WhatNowChoice; icon: string }[] = [
-    { code: 'safety', icon: '🧭' },
-    { code: 'rights', icon: '⚖️' },
-    { code: 'talk', icon: '🤝' },
-    { code: 'plan', icon: '📋' },
-    { code: 'record', icon: '📔' },
-    { code: 'listen', icon: '👂' },
+  const choices: { code: WhatNowChoice; icon: ReactNode }[] = [
+    { code: 'safety', icon: <FaCompass aria-hidden="true" /> },
+    { code: 'rights', icon: <FaBalanceScale aria-hidden="true" /> },
+    { code: 'talk', icon: <FaHandsHelping aria-hidden="true" /> },
+    { code: 'plan', icon: <FaClipboardList aria-hidden="true" /> },
+    { code: 'record', icon: <FaBook aria-hidden="true" /> },
+    { code: 'listen', icon: <FaHeadphonesAlt aria-hidden="true" /> },
   ]
 
   return (

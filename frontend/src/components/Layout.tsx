@@ -4,6 +4,7 @@ import { Link, NavLink, Outlet } from 'react-router'
 
 import { hasPin, verifyPin } from '../lib/pin'
 import { useApp } from '../state'
+import { FaLock } from 'react-icons/fa'
 
 const NAV_PRIMARY = [
   { to: '/support', key: 'nav.support' },
@@ -164,7 +165,7 @@ function DiscreetNotes({ onExit }: { onExit: () => void }) {
                 onClick={() => (hasPin() ? setAskingPin(true) : onExit())}
                 className="touch-target rounded-lg px-3 py-1 text-stone-400 hover:bg-stone-100 hover:text-stone-700"
               >
-                🔒
+                <FaLock aria-hidden="true" />
               </button>
             )}
           </div>

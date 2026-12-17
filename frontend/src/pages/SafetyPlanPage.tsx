@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
 import { load, save, STORAGE_KEYS } from '../lib/storage'
+import { FaDownload } from 'react-icons/fa'
 
 interface Contact {
   id: string
@@ -207,7 +208,7 @@ export function SafetyPlanPage() {
           onClick={exportPlan}
           className="touch-target rounded-xl bg-white px-5 py-3 font-bold text-teal-900 ring-2 ring-teal-800 hover:bg-teal-50"
         >
-          ⬇ {t('safety.exportPlan')}
+          <FaDownload aria-hidden="true" /> {t('safety.exportPlan')}
         </button>
         <button
           type="button"

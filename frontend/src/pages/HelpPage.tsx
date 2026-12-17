@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { fetchHelp, type HelpData, type Organisation } from '../lib/api'
+import { FaExclamationTriangle } from 'react-icons/fa'
 
 const CATEGORY_FILTERS = [
   { value: 'all', key: 'help.all' },
@@ -52,7 +53,7 @@ export function HelpPage() {
       <p className="mt-2 max-w-3xl text-lg">{t('help.intro')}</p>
 
       <p className="mt-4 rounded-xl bg-amber-100 p-3 font-bold text-amber-950" role="note">
-        ⚠{t('help.disclaimer')}
+        <FaExclamationTriangle aria-hidden="true" />{t('help.disclaimer')}
       </p>
 
       <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label={t('help.title')}>

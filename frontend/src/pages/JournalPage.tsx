@@ -11,6 +11,7 @@ import {
   type Attachment,
 } from '../lib/mediaDb'
 import { load, save, STORAGE_KEYS } from '../lib/storage'
+import { FaDownload, FaImage, FaPen, FaTimes, FaVideo, FaVolumeUp } from 'react-icons/fa'
 
 interface Entry {
   id: string
@@ -354,7 +355,7 @@ export function JournalPage() {
           disabled={entries.length === 0}
           className="touch-target rounded-xl bg-teal-800 px-4 py-2 font-bold text-white hover:bg-teal-900 disabled:opacity-50"
         >
-          ⬇ {t('journal.export')}
+          <FaDownload aria-hidden="true" /> {t('journal.export')}
         </button>
         <button
           type="button"
@@ -384,7 +385,7 @@ export function JournalPage() {
                       onClick={() => startEdit(entry)}
                       className="touch-target ms-auto rounded-lg bg-stone-200 px-3 py-1 font-bold hover:bg-stone-300"
                     >
-                      ✎ {t('journal.edit')}
+                      <FaPen aria-hidden="true" /> {t('journal.edit')}
                     </button>
                     <button
                       type="button"
@@ -429,7 +430,7 @@ export function JournalPage() {
                           <video controls src={mediaUrls[a.id]} className="max-h-64 w-full rounded-xl" aria-label={a.name} />
                         )}
                         <figcaption className="mt-1 flex items-center gap-2 text-sm">
-                          <span aria-hidden="true">{a.kind === 'photo' ? '🖼️' : a.kind === 'audio' ? '🔊' : '🎬'}</span>
+                          <span aria-hidden="true">{a.kind === 'photo' ? <FaImage aria-hidden="true" /> : a.kind === 'audio' ? <FaVolumeUp aria-hidden="true" /> : <FaVideo aria-hidden="true" />}</span>
                           <span className="truncate">{a.name}</span>
                           <button
                             type="button"
@@ -437,7 +438,7 @@ export function JournalPage() {
                             onClick={() => void removeMedia(a.id)}
                             className="touch-target rounded-lg bg-red-700 px-2 py-0.5 font-bold text-white hover:bg-red-800"
                           >
-                            ✕
+                            <FaTimes aria-hidden="true" />
                           </button>
                         </figcaption>
                       </figure>

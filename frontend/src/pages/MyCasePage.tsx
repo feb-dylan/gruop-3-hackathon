@@ -9,6 +9,7 @@ import {
   type CaseDetail,
 } from '../lib/api'
 import { useApp } from '../state'
+import { FaKey, FaShieldAlt } from 'react-icons/fa'
 
 interface Receipt {
   id: number
@@ -117,7 +118,7 @@ export function MyCasePage() {
 
   return (
     <div>
-      <h1 className="text-3xl font-extrabold">🛡{t('mycase.title')}</h1>
+      <h1 className="text-3xl font-extrabold"><FaShieldAlt aria-hidden="true" />{t('mycase.title')}</h1>
       <p className="mt-2 max-w-3xl text-lg">{t('mycase.intro')}</p>
 
       {user && (
@@ -191,7 +192,7 @@ export function MyCasePage() {
             type="submit"
             className="touch-target self-end rounded-2xl bg-teal-800 px-6 py-3 font-extrabold text-white hover:bg-teal-900"
           >
-            🔑 {t('mycase.openBtn')}
+            <FaKey aria-hidden="true" /> {t('mycase.openBtn')}
           </button>
         </form>
         {error && (

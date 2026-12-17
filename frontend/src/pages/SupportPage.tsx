@@ -29,6 +29,7 @@ import { AssessmentCard } from '../components/AssessmentCard'
 import { WhatNow, type WhatNowChoice } from '../components/WhatNow'
 import { CATEGORY_CASE_FIELDS, COMMON_CASE_FIELDS } from '../lib/caseForms'
 import { fetchSpeechCapabilities, splitForSpeech, synthesizeSpeech, transcribeAudio, unlockAudio } from '../lib/speech'
+import { FaCheckCircle, FaCommentDots, FaExclamationTriangle, FaHandPaper, FaHandPointer, FaLock, FaMicrophone, FaMobileAlt, FaMoneyBillWave, FaQuestionCircle, FaRedo, FaShieldAlt, FaStop, FaThumbsDown, FaThumbsUp, FaVolumeUp } from 'react-icons/fa'
 
 interface Message {
   role: 'user' | 'assistant'
@@ -37,12 +38,12 @@ interface Message {
 }
 
 const CATEGORIES = [
-  { code: 'physical', icon: '✋', descKey: 'landing.types.physical' },
-  { code: 'emotional', icon: '💬', descKey: 'landing.types.emotional' },
-  { code: 'sexual', icon: '⚠️', descKey: 'landing.types.sexual' },
-  { code: 'economic', icon: '💰', descKey: 'landing.types.economic' },
-  { code: 'digital', icon: '📱', descKey: 'landing.types.digital' },
-  { code: 'coercive_control', icon: '🔒', descKey: 'landing.types.control' },
+  { code: 'physical', icon: <FaHandPaper aria-hidden="true" />, descKey: 'landing.types.physical' },
+  { code: 'emotional', icon: <FaCommentDots aria-hidden="true" />, descKey: 'landing.types.emotional' },
+  { code: 'sexual', icon: <FaExclamationTriangle aria-hidden="true" />, descKey: 'landing.types.sexual' },
+  { code: 'economic', icon: <FaMoneyBillWave aria-hidden="true" />, descKey: 'landing.types.economic' },
+  { code: 'digital', icon: <FaMobileAlt aria-hidden="true" />, descKey: 'landing.types.digital' },
+  { code: 'coercive_control', icon: <FaLock aria-hidden="true" />, descKey: 'landing.types.control' },
 ] as const
 
 const NEXT_STEP_ROUTES: Record<string, { to: string; labelKey: string }> = {
@@ -699,7 +700,7 @@ export function SupportPage() {
                 recorder.status === 'recording' ? 'bg-red-700 hover:bg-red-800' : 'bg-teal-800 hover:bg-teal-900'
               } disabled:opacity-50`}
             >
-              🎤 {recorder.status === 'recording' ? t('blind.stopListening') : t('blind.tapToTalk')}
+              <FaMicrophone aria-hidden="true" /> {recorder.status === 'recording' ? t('blind.stopListening') : t('blind.tapToTalk')}
             </button>
             {speaking && (
               <button
@@ -707,7 +708,7 @@ export function SupportPage() {
                 onClick={stopSpeaking}
                 className="touch-target rounded-xl bg-stone-100 px-4 py-2 text-base font-bold text-teal-950 hover:bg-stone-200"
               >
-                ⏹ {t('blind.stopSpeaking')}
+                <FaStop aria-hidden="true" /> {t('blind.stopSpeaking')}
               </button>
             )}
           </div>
@@ -839,7 +840,7 @@ export function SupportPage() {
                 onClick={() => setStage('story')}
                 className="h-full w-full rounded-2xl bg-white p-5 text-start shadow transition hover:shadow-lg"
               >
-                <span aria-hidden="true" className="text-4xl">💬</span>
+                <span aria-hidden="true" className="text-4xl"><FaCommentDots aria-hidden="true" /></span>
                 <span className="mt-2 block text-xl font-bold text-teal-900">{t('supportFlow.doorStory')}</span>
                 <span className="mt-1 block text-base">{t('supportFlow.doorStoryDesc')}</span>
               </button>
@@ -850,7 +851,7 @@ export function SupportPage() {
                 onClick={() => setStage('scenarios')}
                 className="h-full w-full rounded-2xl bg-white p-5 text-start shadow transition hover:shadow-lg"
               >
-                <span aria-hidden="true" className="text-4xl">👆</span>
+                <span aria-hidden="true" className="text-4xl"><FaHandPointer aria-hidden="true" /></span>
                 <span className="mt-2 block text-xl font-bold text-teal-900">{t('supportFlow.doorScenarios')}</span>
                 <span className="mt-1 block text-base">{t('supportFlow.doorScenariosDesc')}</span>
               </button>
@@ -861,7 +862,7 @@ export function SupportPage() {
                 onClick={() => setStage('categories')}
                 className="h-full w-full rounded-2xl bg-white p-5 text-start shadow transition hover:shadow-lg"
               >
-                <span aria-hidden="true" className="text-4xl">❓</span>
+                <span aria-hidden="true" className="text-4xl"><FaQuestionCircle aria-hidden="true" /></span>
                 <span className="mt-2 block text-xl font-bold text-teal-900">{t('supportFlow.doorQuestions')}</span>
                 <span className="mt-1 block text-base">{t('supportFlow.doorQuestionsDesc')}</span>
               </button>
@@ -937,7 +938,7 @@ export function SupportPage() {
                         : 'bg-white text-stone-900 ring-stone-300 hover:bg-stone-100'
                     }`}
                   >
-                    <span aria-hidden="true">{selected ? '✅' : '🤚'}</span> {card.text}
+                    <span aria-hidden="true">{selected ? <FaCheckCircle aria-hidden="true" /> : <FaHandPaper aria-hidden="true" />}</span> {card.text}
                   </button>
                 </li>
               )
@@ -1185,7 +1186,7 @@ export function SupportPage() {
                         onClick={openCaseFormAndGoChat}
                         className="touch-target rounded-2xl bg-teal-800 px-6 py-3 text-lg font-extrabold text-white hover:bg-teal-900"
                       >
-                        🛡{t('supportFlow.actionCase')}
+                        <FaShieldAlt aria-hidden="true" />{t('supportFlow.actionCase')}
                       </button>
                     ) : current.link ? (
                       <Link
@@ -1200,7 +1201,7 @@ export function SupportPage() {
                       onClick={() => advanceStep(current.id, true)}
                       className="touch-target rounded-2xl bg-teal-800 px-6 py-3 text-lg font-extrabold text-white hover:bg-teal-900"
                     >
-                      ✅ {t('supportFlow.doneNext')}
+                      <FaCheckCircle aria-hidden="true" /> {t('supportFlow.doneNext')}
                     </button>
                     <button
                       type="button"
@@ -1265,14 +1266,14 @@ export function SupportPage() {
               onClick={openCaseFormAndGoChat}
               className="touch-target rounded-2xl bg-rose-700 px-6 py-3 text-lg font-extrabold text-white hover:bg-rose-800"
             >
-              🛡️ {t('supportFlow.actionCase')}
+              <FaShieldAlt aria-hidden="true" /> {t('supportFlow.actionCase')}
             </button>
             <button
               type="button"
               onClick={restart}
               className="touch-target rounded-2xl bg-white px-6 py-3 text-lg font-bold ring-2 ring-stone-400 hover:bg-stone-100"
             >
-              ↺ {t('supportFlow.restart')}
+              <FaRedo aria-hidden="true" /> {t('supportFlow.restart')}
             </button>
           </div>
         </section>
@@ -1302,7 +1303,7 @@ export function SupportPage() {
                 onClick={restart}
                 className="touch-target rounded-xl bg-white px-4 py-2 font-bold ring-2 ring-stone-400 hover:bg-stone-100"
               >
-                ↺ {t('supportFlow.restart')}
+                <FaRedo aria-hidden="true" /> {t('supportFlow.restart')}
               </button>
               {result && (
                 <button
@@ -1389,7 +1390,15 @@ export function SupportPage() {
                       }}
                       className="touch-target mt-3 rounded-xl bg-teal-800 px-4 py-2 font-bold text-white hover:bg-teal-900"
                     >
-                      {playingIdx === i ? `⏹ ${t('blind.stopSpeaking')}` : `🔊 ${t('support.hearAnswer')}`}
+                      {playingIdx === i ? (
+                        <>
+                          <FaStop aria-hidden="true" /> {t('blind.stopSpeaking')}
+                        </>
+                      ) : (
+                        <>
+                          <FaVolumeUp aria-hidden="true" /> {t('support.hearAnswer')}
+                        </>
+                      )}
                     </button>
                   )}
                   {msg.result && (
@@ -1407,7 +1416,7 @@ export function SupportPage() {
                             onClick={() => void rate(i, 'up')}
                             className="touch-target rounded-lg bg-stone-100 px-3 py-1 hover:bg-stone-200"
                           >
-                            👍
+                            <FaThumbsUp aria-hidden="true" />
                           </button>
                           <button
                             type="button"
@@ -1415,7 +1424,7 @@ export function SupportPage() {
                             onClick={() => setDownIndex(i)}
                             className="touch-target rounded-lg bg-stone-100 px-3 py-1 hover:bg-stone-200"
                           >
-                            👎
+                            <FaThumbsDown aria-hidden="true" />
                           </button>
                         </div>
                       )}
@@ -1519,11 +1528,11 @@ export function SupportPage() {
                 onClick={openCaseForm}
                 className="touch-target rounded-2xl bg-teal-800 px-6 py-3 text-lg font-extrabold text-white hover:bg-teal-900"
               >
-                🛡{t('cases.sendCase')}
+                <FaShieldAlt aria-hidden="true" />{t('cases.sendCase')}
               </button>
             ) : caseReceipt ? (
               <div role="status" className="text-lg font-bold text-teal-950">
-                <p>✅ {t('cases.sentOk', { id: caseReceipt.id })}</p>
+                <p><FaCheckCircle aria-hidden="true" /> {t('cases.sentOk', { id: caseReceipt.id })}</p>
                 <p className="mt-2 text-base">{t('mycase.receiptTitle')}</p>
                 <p className="mt-1 rounded-xl bg-teal-50 p-3 font-mono text-base">
                   {caseReceipt.ref_code} · {t('mycase.accessCode')}: {caseReceipt.access_code}
@@ -1537,7 +1546,7 @@ export function SupportPage() {
               </div>
             ) : (
               <form onSubmit={(e) => void submitCaseForm(e)}>
-                <h2 className="text-xl font-extrabold">🛡{t('cases.sendCase')}</h2>
+                <h2 className="text-xl font-extrabold"><FaShieldAlt aria-hidden="true" />{t('cases.sendCase')}</h2>
                 <p className="mt-1 text-base">{t('cases.sendCaseHint')}</p>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   <label className="block">
@@ -1680,7 +1689,7 @@ export function SupportPage() {
                     disabled={!caseConsent || caseSummary.trim().length < 10}
                     className="touch-target rounded-2xl bg-teal-800 px-6 py-3 text-lg font-extrabold text-white hover:bg-teal-900 disabled:opacity-50"
                   >
-                    🛡{t('cases.sendCase')}
+                    <FaShieldAlt aria-hidden="true" />{t('cases.sendCase')}
                   </button>
                   <button
                     type="button"
