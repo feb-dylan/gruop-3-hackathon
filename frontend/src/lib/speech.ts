@@ -58,3 +58,53 @@ export function splitForSpeech(text: string, maxChars = 200): string[] {
   }
   return out
 }
+
+export interface SpeechCapabilities {
+  asr_my: boolean
+  asr_en: boolean
+  tts_my: boolean
+  tts_en: boolean
+}
+
+export async function fetchSpeechCapabilities(): Promise<SpeechCapabilities> {
+  const response = await fetch('/api/speech/capabilities', { credentials: 'include' })
+  if (!response.ok) throw new ApiError(await errorCode(response))
+  return (await response.json()) as SpeechCapabilities
+}
+
+let silentUrl: string | null = null
+
+/** Play a 0.1 s silent WAV inside a user gesture (tap/click). Browsers only
+ *  allow later async audio playback after such an "unlock" — the pattern
+ *  MyETSI uses for spoken answers (useAnswerAudio.unlock). */
+export function unlockAudio(audio: HTMLAudioElement): void {
+  try {
+    if (!silentUrl) {
+      const sampleRate = 8000
+      const frames = 800
+      const buffer = new ArrayBuffer(44 + frames * 2)
+      const view = new DataView(buffer)
+      const writeString = (offset: number, s: string) => {
+        for (let i = 0; i < s.length; i++) view.setUint8(offset + i, s.charCodeAt(i))
+      }
+      writeString(0, 'RIFF')
+      view.setUint32(4, 36 + frames * 2, true)
+      writeString(8, 'WAVE')
+      writeString(12, 'fmt ')
+      view.setUint32(16, 16, true)
+      view.setUint16(20, 1, true)
+      view.setUint16(22, 1, true)
+      view.setUint32(24, sampleRate, true)
+      view.setUint32(28, sampleRate * 2, true)
+      view.setUint16(32, 2, true)
+      view.setUint16(34, 16, true)
+      writeString(36, 'data')
+      view.setUint32(40, frames * 2, true)
+      silentUrl = URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' }))
+    }
+    audio.src = silentUrl
+    void audio.play().catch(() => {})
+  } catch {
+    // Unlock is best-effort; playback will surface any real error.
+  }
+}

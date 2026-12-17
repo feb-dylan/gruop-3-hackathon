@@ -15,7 +15,7 @@ import {
   type QuizData,
   type SafetyResult,
 } from '../lib/api'
-import { splitForSpeech, synthesizeSpeech, transcribeAudio } from '../lib/speech'
+import { fetchSpeechCapabilities, splitForSpeech, synthesizeSpeech, transcribeAudio, unlockAudio } from '../lib/speech'
 import { useApp } from '../state'
 
 interface Message {
@@ -157,6 +157,23 @@ export function SupportPage() {
       setVoiceStatus(t(`blind.recErrors.${code}`, { defaultValue: t('blind.recErrors.generic') })),
   })
 
+  // Pre-check voice availability for her language (MyETSI shows an unavailable
+  // notice instead of letting her record into a dead end).
+  const [voiceReady, setVoiceReady] = useState<boolean | null>(null)
+  useEffect(() => {
+    if (!blindMode) return
+    let alive = true
+    fetchSpeechCapabilities()
+      .then((caps) => {
+        if (!alive) return
+        setVoiceReady(blindLang === 'en' ? caps.asr_en && caps.tts_en : caps.asr_my && caps.tts_my)
+      })
+      .catch(() => alive && setVoiceReady(false))
+    return () => {
+      alive = false
+    }
+  }, [blindMode, blindLang])
+
   const [stage, setStage] = useState<Stage>('safety')
   const [quiz, setQuiz] = useState<QuizData | null>(null)
   const [category, setCategory] = useState<string>('')
@@ -273,10 +290,14 @@ export function SupportPage() {
             <button
               type="button"
               aria-pressed={recorder.status === 'recording'}
-              disabled={busy || recorder.status === 'requesting'}
+              disabled={busy || recorder.status === 'requesting' || voiceReady === false}
               onClick={() => {
-                if (recorder.status === 'recording') recorder.stop()
-                else void recorder.start()
+                if (recorder.status === 'recording') {
+                  recorder.stop()
+                } else {
+                  if (audioRef.current) unlockAudio(audioRef.current)
+                  void recorder.start()
+                }
               }}
               className={`touch-target min-h-[4rem] flex-1 rounded-2xl px-8 py-4 text-2xl font-extrabold text-white ${
                 recorder.status === 'recording' ? 'bg-red-700 hover:bg-red-800' : 'bg-rose-700 hover:bg-rose-800'
@@ -297,6 +318,9 @@ export function SupportPage() {
           <p role="status" aria-live="polite" className="mt-2 min-h-[1.75rem] text-lg font-bold">
             {voiceStatus}
           </p>
+          {voiceReady === false && (
+            <p className="mt-1 font-bold text-amber-200">{t('blind.voiceUnavailable')}</p>
+          )}
           <audio ref={audioRef} className="sr-only" aria-hidden="true" tabIndex={-1} />
         </section>
       )}
@@ -677,6 +701,9 @@ export function SupportPage() {
             <button
               type="submit"
               disabled={busy}
+              onClick={() => {
+                if (audioRef.current) unlockAudio(audioRef.current)
+              }}
               className="touch-target self-start rounded-2xl bg-rose-700 px-6 py-3 text-lg font-extrabold text-white hover:bg-rose-800 disabled:opacity-50"
             >
               {t('support.send')}
