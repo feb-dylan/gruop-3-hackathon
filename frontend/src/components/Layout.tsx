@@ -14,6 +14,7 @@ const NAV = [
   { to: '/journal', key: 'nav.journal' },
   { to: '/my-case', key: 'mycase.nav' },
   { to: '/help', key: 'nav.help' },
+  { to: '/helper', key: 'nav.helper' },
 ] as const
 
 export function Layout() {
@@ -42,8 +43,8 @@ export function Layout() {
     }
   }
 
-  const headerBg = discreet ? 'bg-stone-200 text-stone-800' : 'bg-teal-900 text-white'
-  const pageBg = discreet ? 'bg-stone-100' : 'bg-[#FBF6EE]'
+  const headerBg = discreet ? 'bg-stone-100 text-stone-800' : 'bg-white text-stone-900'
+  const pageBg = discreet ? 'bg-stone-100' : 'bg-[#FDFCF8]'
 
   return (
     <div className={`flex min-h-screen flex-col ${pageBg}`}>
@@ -54,11 +55,11 @@ export function Layout() {
         Skip to content
       </a>
 
-      <div className="border-b border-amber-200 bg-amber-100 px-4 py-2 text-center text-sm font-bold text-amber-950" role="status">
+      <div className="border-b border-stone-200 bg-stone-50 px-4 py-2 text-center text-sm font-bold text-stone-600" role="status">
         {t('app.demoBanner')}
       </div>
 
-      <header className={`${headerBg} shadow`}>
+      <header className={`${headerBg} border-b border-stone-200`}>
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-3 px-4 py-3">
           <Link to="/" className="flex items-center gap-2 text-xl font-extrabold">
             <span aria-hidden="true">{discreet ? '📝' : '🛡️'}</span>
@@ -72,7 +73,7 @@ export function Layout() {
                 to={item.to}
                 className={({ isActive }) =>
                   `touch-target flex items-center rounded-lg px-3 py-1 text-base ${
-                    isActive ? 'bg-white/25 font-bold underline' : 'hover:bg-white/15'
+                    isActive ? 'bg-teal-800 font-bold text-white' : 'hover:bg-stone-100'
                   }`
                 }
               >
@@ -90,22 +91,22 @@ export function Layout() {
                   </span>
                   <Link
                     to="/profile"
-                    className="touch-target flex items-center rounded-lg bg-white/20 px-3 py-2 text-base font-bold hover:bg-white/30"
+                    className="touch-target flex items-center rounded-lg bg-stone-100 px-3 py-2 text-base font-bold hover:bg-stone-200"
                   >
                     {t('auth.profileBtn')}
                   </Link>
                   {user.role === 'admin' && (
                     <Link
                       to="/admin"
-                      className="touch-target flex items-center rounded-lg bg-amber-300 px-3 py-2 text-base font-extrabold text-amber-950 hover:bg-amber-400"
+                      className="touch-target flex items-center rounded-lg bg-amber-100 px-3 py-2 text-base font-extrabold text-amber-950 hover:bg-amber-200"
                     >
-                      🛡️ {t('admin.title')}
+                      🛡{t('admin.title')}
                     </Link>
                   )}
                   <button
                     type="button"
                     onClick={() => void signOut()}
-                    className="touch-target rounded-lg bg-white/20 px-3 py-2 text-base font-bold hover:bg-white/30"
+                    className="touch-target rounded-lg bg-stone-100 px-3 py-2 text-base font-bold hover:bg-stone-200"
                   >
                     {t('auth.logout')}
                   </button>
@@ -114,13 +115,13 @@ export function Layout() {
                 <>
                   <Link
                     to="/login"
-                    className="touch-target flex items-center rounded-lg bg-white/20 px-3 py-2 text-base font-bold hover:bg-white/30"
+                    className="touch-target flex items-center rounded-lg bg-stone-100 px-3 py-2 text-base font-bold hover:bg-stone-200"
                   >
                     {t('auth.loginBtn')}
                   </Link>
                   <Link
                     to="/register"
-                    className="touch-target flex items-center rounded-lg bg-amber-300 px-3 py-2 text-base font-extrabold text-amber-950 hover:bg-amber-400"
+                    className="touch-target flex items-center rounded-lg bg-teal-800 px-3 py-2 text-base font-extrabold text-white hover:bg-teal-900"
                   >
                     {t('auth.registerBtn')}
                   </Link>
@@ -142,7 +143,7 @@ export function Layout() {
               type="button"
               onClick={toggleDiscreet}
               aria-pressed={discreet}
-              className="touch-target rounded-lg bg-white/20 px-3 py-2 text-base font-bold hover:bg-white/30"
+              className="touch-target rounded-lg bg-stone-100 px-3 py-2 text-base font-bold hover:bg-stone-200"
             >
               {t('nav.discreet')}
             </button>
@@ -152,7 +153,7 @@ export function Layout() {
               aria-keyshortcuts="Alt+Shift+X"
               className="touch-target rounded-lg bg-red-700 px-4 py-2 text-base font-extrabold text-white hover:bg-red-800"
             >
-              🚪 {t('nav.quickExit')}
+              {t('nav.quickExit')}
             </button>
           </div>
         </div>

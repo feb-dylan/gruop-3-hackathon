@@ -178,7 +178,7 @@ export function DigitalSafetyPage() {
             disabled={answered === 0}
             className="touch-target rounded-xl bg-teal-800 px-4 py-2 font-bold text-white hover:bg-teal-900 disabled:opacity-50"
           >
-            💾 {t('digital.saveSnapshot')}
+            {t('digital.saveSnapshot')}
           </button>
           <button
             type="button"
@@ -262,7 +262,7 @@ export function DigitalSafetyPage() {
 
       <section className="mt-8 rounded-2xl bg-white p-5 shadow" aria-labelledby="plan-heading">
         <h2 id="plan-heading" className="text-xl font-bold">
-          🧭 {t('digital.planTitle')}
+          {t('digital.planTitle')}
         </h2>
         {plan.length === 0 ? (
           <p className="mt-2 text-lg font-bold text-teal-900">{t('digital.allGood')}</p>

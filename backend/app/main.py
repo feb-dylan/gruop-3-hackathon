@@ -1005,6 +1005,178 @@ def prepare_packet(case_id: int, request: Request):
         conn.close()
 
 
+# --- Feedback + survivor data controls ---------------------------------------
+# Feedback stores only a rating (+ optional short comment). The AI text and
+# the user's words are NOT stored (privacy: they may contain disclosures).
+
+class FeedbackCreate(BaseModel):
+    rating: str = Field(pattern="^(up|down)$")
+    category: str = Field(default="", max_length=40)
+    comment: str = Field(default="", max_length=300)
+
+
+@app.post("/api/feedback", status_code=201)
+def create_feedback(body: FeedbackCreate) -> dict:
+    conn = db.connect()
+    try:
+        conn.execute(
+            "INSERT INTO ai_feedback (rating, category, comment) VALUES (?, ?, ?)",
+            (body.rating, body.category.strip()[:40], body.comment.strip()[:300]),
+        )
+        conn.commit()
+        return {"status": "recorded"}
+    finally:
+        conn.close()
+
+
+@app.delete("/api/profiles/me/data")
+def delete_my_data(request: Request):
+    """Erase server-side data for this account: cases (+ messages), profile
+    answers. The account itself stays. Device-only data (journal etc.) is
+    cleared by the frontend on this device."""
+    user, _profile = _session_user(request)
+    if user is None:
+        return _unauthorized()
+    conn = db.connect()
+    try:
+        conn.execute("DELETE FROM support_cases WHERE user_id = ?", (user["id"],))
+        conn.execute(
+            "UPDATE profiles SET language = 'my', region = '', situation_category = '', "
+            "trusted_contact_name = '', trusted_contact_phone = '', discreet_default = 0, "
+            "updated_at = datetime('now') WHERE user_id = ?",
+            (user["id"],),
+        )
+        conn.commit()
+        return {"status": "deleted"}
+    finally:
+        conn.close()
+
+
+class DeleteAccountRequest(BaseModel):
+    password: str
+
+
+@app.delete("/api/profiles/me")
+def delete_my_account(body: DeleteAccountRequest, request: Request, response: Response):
+    user, _profile = _session_user(request)
+    if user is None:
+        return _unauthorized()
+    if not _check_password(body.password, user["password_hash"]):
+        return JSONResponse(status_code=403, content={"detail": {"code": "wrong_password"}})
+    conn = db.connect()
+    try:
+        # Cases are removed with her account (they are hers); sessions/profile cascade.
+        conn.execute("DELETE FROM support_cases WHERE user_id = ?", (user["id"],))
+        conn.execute("DELETE FROM users WHERE id = ?", (user["id"],))
+        conn.commit()
+    finally:
+        conn.close()
+    response.delete_cookie(COOKIE_NAME, path="/")
+    return {"status": "deleted"}
+
+
+# --- Helper network (survivor-controlled human support) ---------------------
+# Helpers apply; only an admin can verify or block them. The public list shows
+# verified helpers only. Helpers see only cases a survivor explicitly sent.
+
+class HelperApply(BaseModel):
+    display_name: str = Field(min_length=1, max_length=80)
+    bio: str = Field(default="", max_length=500)
+    region: str = Field(default="", max_length=80)
+    languages: str = Field(default="", max_length=80)
+
+
+def _helper_public(row) -> dict:
+    return {
+        "user_id": row["user_id"],
+        "display_name": row["display_name"],
+        "bio": row["bio"],
+        "region": row["region"],
+        "languages": row["languages"],
+        "status": row["status"],
+        "verified_at": row["verified_at"],
+    }
+
+
+@app.post("/api/helpers/apply", status_code=201)
+def helper_apply(body: HelperApply, request: Request):
+    user, _profile = _session_user(request)
+    if user is None:
+        return _unauthorized()
+    conn = db.connect()
+    try:
+        existing = conn.execute("SELECT status FROM helpers WHERE user_id = ?", (user["id"],)).fetchone()
+        if existing and existing["status"] == "verified":
+            return JSONResponse(status_code=409, content={"detail": {"code": "already_verified"}})
+        conn.execute(
+            "INSERT INTO helpers (user_id, display_name, bio, region, languages, status) "
+            "VALUES (?, ?, ?, ?, ?, 'pending') "
+            "ON CONFLICT(user_id) DO UPDATE SET display_name = excluded.display_name, "
+            "bio = excluded.bio, region = excluded.region, languages = excluded.languages, "
+            "status = CASE WHEN helpers.status = 'blocked' THEN 'blocked' ELSE 'pending' END",
+            (
+                user["id"],
+                body.display_name.strip(),
+                body.bio.strip(),
+                body.region.strip(),
+                body.languages.strip(),
+            ),
+        )
+        conn.commit()
+        return {"status": "pending", "note": "An administrator will review your application."}
+    finally:
+        conn.close()
+
+
+@app.get("/api/helpers")
+def helpers_public() -> list[dict]:
+    conn = db.connect()
+    try:
+        rows = conn.execute("SELECT * FROM helpers WHERE status = 'verified' ORDER BY display_name").fetchall()
+        return [_helper_public(r) for r in rows]
+    finally:
+        conn.close()
+
+
+@app.get("/api/admin/helpers")
+def helpers_admin(request: Request):
+    _admin, err = _require_admin(request)
+    if err:
+        return err
+    conn = db.connect()
+    try:
+        rows = conn.execute(
+            "SELECT h.*, u.username FROM helpers h JOIN users u ON u.id = h.user_id ORDER BY h.status, h.display_name"
+        ).fetchall()
+        return [dict(r) for r in rows]
+    finally:
+        conn.close()
+
+
+class HelperStatus(BaseModel):
+    status: str = Field(pattern="^(pending|verified|blocked)$")
+
+
+@app.patch("/api/admin/helpers/{user_id}")
+def helper_set_status(user_id: int, body: HelperStatus, request: Request):
+    _admin, err = _require_admin(request)
+    if err:
+        return err
+    conn = db.connect()
+    try:
+        cur = conn.execute(
+            "UPDATE helpers SET status = ?, verified_at = CASE WHEN ? = 'verified' THEN datetime('now') ELSE NULL END WHERE user_id = ?",
+            (body.status, body.status, user_id),
+        )
+        conn.commit()
+        if cur.rowcount == 0:
+            return JSONResponse(status_code=404, content={"detail": {"code": "helper_not_found"}})
+        row = conn.execute("SELECT * FROM helpers WHERE user_id = ?", (user_id,)).fetchone()
+        return _helper_public(row)
+    finally:
+        conn.close()
+
+
 # --- Serve the built frontend (single-command demo) --------------------------
 # /api/* routes are registered above and win. Any other path serves the SPA:
 # real files (assets, favicon) from dist, everything else index.html so deep

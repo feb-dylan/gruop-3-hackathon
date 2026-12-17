@@ -12,6 +12,7 @@ import {
   fetchScenarioCards,
   safetyCheck,
   sendSupportChat,
+  sendFeedback,
   submitCase,
   submitTriage,
   type Assessment,
@@ -62,6 +63,21 @@ export function SupportPage() {
   const navigate = useNavigate()
   const lang = answerLanguage(i18n.language)
   const [playingIdx, setPlayingIdx] = useState<number | null>(null)
+  const [rated, setRated] = useState<Record<number, 'up' | 'down'>>({})
+  const [downIndex, setDownIndex] = useState<number | null>(null)
+  const [feedbackComment, setFeedbackComment] = useState('')
+
+  async function rate(index: number, rating: 'up' | 'down', comment = '') {
+    const category = messages[index]?.result?.indicators[0] ?? ''
+    setRated((prev) => ({ ...prev, [index]: rating }))
+    try {
+      await sendFeedback(rating, category, comment)
+    } catch {
+      // feedback is non-critical
+    }
+    setDownIndex(null)
+    setFeedbackComment('')
+  }
   const [voiceStatus, setVoiceStatus] = useState('')
   const [speaking, setSpeaking] = useState(false)
   const audioRef = useRef<HTMLAudioElement | null>(null)
@@ -595,7 +611,7 @@ export function SupportPage() {
       onClick={() => setStage('chat')}
       className="touch-target rounded-2xl bg-rose-700 px-6 py-3 text-lg font-extrabold text-white hover:bg-rose-800"
     >
-      💬 {t('supportFlow.askAnything')}
+      {t('supportFlow.askAnything')}
     </button>
   )
 
@@ -609,7 +625,7 @@ export function SupportPage() {
           className="mt-4 rounded-2xl bg-teal-900 p-5 text-white shadow"
         >
           <h2 className="text-xl font-extrabold">
-            🎧 {t('blind.voiceMode')} ({lang === 'en' ? 'English' : 'မြန်မာ'})
+            {t('blind.voiceMode')} ({lang === 'en' ? 'English' : 'မြန်မာ'})
           </h2>
           <div className="mt-3 flex flex-wrap gap-2">
             <button
@@ -802,7 +818,7 @@ export function SupportPage() {
       {stage === 'story' && (
         <section aria-label={t('supportFlow.doorStory')} className="mt-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-2xl font-bold">💬 {t('supportFlow.doorStory')}</h2>
+            <h2 className="text-2xl font-bold">{t('supportFlow.doorStory')}</h2>
             {askAnythingButton}
           </div>
           <label htmlFor="story-input" className="mt-4 block text-xl font-bold">
@@ -843,7 +859,7 @@ export function SupportPage() {
       {stage === 'scenarios' && (
         <section aria-label={t('supportFlow.scenariosTitle')} className="mt-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-2xl font-bold">👆 {t('supportFlow.scenariosTitle')}</h2>
+            <h2 className="text-2xl font-bold">{t('supportFlow.scenariosTitle')}</h2>
             {askAnythingButton}
           </div>
           <p className="mt-2 text-lg">{t('supportFlow.scenariosHint')}</p>
@@ -1079,10 +1095,10 @@ export function SupportPage() {
             </div>
           )}
           <div id="safe-steps" className="mt-5">
-            <h2 className="text-xl font-extrabold">🧭 {t('supportFlow.safeTitle')}</h2>
+            <h2 className="text-xl font-extrabold">{t('supportFlow.safeTitle')}</h2>
             {planLoading && safeSteps.length === 0 && (
               <p className="mt-3 font-bold text-teal-900" role="status">
-                ⏳ {t('supportFlow.preparingSteps')}
+                {t('supportFlow.preparingSteps')}
               </p>
             )}
             {(() => {
@@ -1091,7 +1107,7 @@ export function SupportPage() {
               if (!current) {
                 return safeSteps.length > 0 ? (
                   <div className="mt-3 rounded-2xl bg-teal-50 p-5 ring-2 ring-teal-800">
-                    <h3 className="text-xl font-extrabold">🏁 {t('supportFlow.allDoneTitle')}</h3>
+                    <h3 className="text-xl font-extrabold">{t('supportFlow.allDoneTitle')}</h3>
                     <p className="mt-2 text-lg">{t('supportFlow.allDoneText')}</p>
                   </div>
                 ) : null
@@ -1114,7 +1130,7 @@ export function SupportPage() {
                         onClick={openCaseFormAndGoChat}
                         className="touch-target rounded-2xl bg-rose-700 px-6 py-3 text-lg font-extrabold text-white hover:bg-rose-800"
                       >
-                        🛡️ {t('supportFlow.actionCase')}
+                        🛡{t('supportFlow.actionCase')}
                       </button>
                     ) : current.link ? (
                       <Link
@@ -1187,7 +1203,7 @@ export function SupportPage() {
               onClick={() => setStage('chat')}
               className="touch-target rounded-2xl bg-rose-700 px-6 py-3 text-lg font-extrabold text-white hover:bg-rose-800"
             >
-              💬 {t('supportFlow.continueChat')}
+              {t('supportFlow.continueChat')}
             </button>
             <button
               type="button"
@@ -1240,7 +1256,7 @@ export function SupportPage() {
                   <p className="text-lg">{msg.text}</p>
                   {msg.result && msg.result.urgent && (
                     <p className="mt-3 rounded-xl bg-red-100 p-3 font-bold text-red-900" role="alert">
-                      🚨 {t('support.urgent')}
+                      {t('support.urgent')}
                     </p>
                   )}
                   {msg.result && msg.result.indicators.length > 0 && (
@@ -1305,6 +1321,69 @@ export function SupportPage() {
                       {playingIdx === i ? `⏹ ${t('blind.stopSpeaking')}` : `🔊 ${t('support.hearAnswer')}`}
                     </button>
                   )}
+                  {msg.result && (
+                    <div className="mt-2">
+                      {rated[i] ? (
+                        <p className="text-sm font-bold text-stone-600">
+                          {t('feedback.thanks')}
+                        </p>
+                      ) : (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-sm font-bold">{t('feedback.helpful')}</span>
+                          <button
+                            type="button"
+                            aria-label={t('feedback.up')}
+                            onClick={() => void rate(i, 'up')}
+                            className="touch-target rounded-lg bg-stone-100 px-3 py-1 hover:bg-stone-200"
+                          >
+                            👍
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={t('feedback.down')}
+                            onClick={() => setDownIndex(i)}
+                            className="touch-target rounded-lg bg-stone-100 px-3 py-1 hover:bg-stone-200"
+                          >
+                            👎
+                          </button>
+                        </div>
+                      )}
+                      {downIndex === i && (
+                        <div className="mt-2 rounded-xl bg-stone-50 p-3 ring-1 ring-stone-200">
+                          <label htmlFor={`feedback-${i}`} className="block text-sm font-bold">
+                            {t('feedback.comment')}
+                          </label>
+                          <textarea
+                            id={`feedback-${i}`}
+                            value={feedbackComment}
+                            onChange={(e) => setFeedbackComment(e.target.value)}
+                            rows={2}
+                            maxLength={300}
+                            className="mt-1 w-full rounded-lg border-2 border-stone-300 px-2 py-1 text-base"
+                          />
+                          <div className="mt-1 flex gap-2">
+                            <button
+                              type="button"
+                              onClick={() => void rate(i, 'down', feedbackComment)}
+                              className="touch-target rounded-lg bg-teal-800 px-4 py-1 font-bold text-white hover:bg-teal-900"
+                            >
+                              {t('feedback.send')}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDownIndex(null)
+                                setFeedbackComment('')
+                              }}
+                              className="touch-target rounded-lg bg-white px-4 py-1 font-bold ring-2 ring-stone-300"
+                            >
+                              {t('profile.cancel')}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
                   {msg.result && msg.result.assessment && (
                     <AssessmentCard assessment={msg.result.assessment} />
                   )}
@@ -1313,7 +1392,7 @@ export function SupportPage() {
                   )}
                   {msg.result && msg.result.knowledge && msg.result.knowledge.length > 0 && (
                     <div className="mt-3">
-                      <p className="font-bold">📚 {t('support.knowledgeTitle')}</p>
+                      <p className="font-bold">{t('support.knowledgeTitle')}</p>
                       <ul className="mt-1 space-y-2">
                         {msg.result.knowledge.map((hit, idx) => (
                           <li key={`${hit.source_file}-${idx}`} className="rounded-xl bg-amber-50 p-3 ring-1 ring-amber-200">
@@ -1369,7 +1448,7 @@ export function SupportPage() {
                 onClick={openCaseForm}
                 className="touch-target rounded-2xl bg-teal-800 px-6 py-3 text-lg font-extrabold text-white hover:bg-teal-900"
               >
-                🛡️ {t('cases.sendCase')}
+                🛡{t('cases.sendCase')}
               </button>
             ) : caseReceipt ? (
               <div role="status" className="text-lg font-bold text-teal-950">
@@ -1387,7 +1466,7 @@ export function SupportPage() {
               </div>
             ) : (
               <form onSubmit={(e) => void submitCaseForm(e)}>
-                <h2 className="text-xl font-extrabold">🛡️ {t('cases.sendCase')}</h2>
+                <h2 className="text-xl font-extrabold">🛡{t('cases.sendCase')}</h2>
                 <p className="mt-1 text-base">{t('cases.sendCaseHint')}</p>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   <label className="block">
@@ -1530,7 +1609,7 @@ export function SupportPage() {
                     disabled={!caseConsent || caseSummary.trim().length < 10}
                     className="touch-target rounded-2xl bg-rose-700 px-6 py-3 text-lg font-extrabold text-white hover:bg-rose-800 disabled:opacity-50"
                   >
-                    🛡️ {t('cases.sendCase')}
+                    🛡{t('cases.sendCase')}
                   </button>
                   <button
                     type="button"

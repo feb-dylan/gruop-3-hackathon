@@ -19,17 +19,17 @@ _KEYWORDS: dict[str, dict[str, tuple[str, ...]]] = {
         "physical": ("hit me", "hits me", "beat", "slap", "push", "punch", "kick", "strangle", "choke", "hurt me physically"),
         "emotional": ("threaten", "yells", "yell at", "screams", "insult", "blame me", "calls me names", "humiliates", "makes me feel worthless"),
         "sexual": ("forces me", "force me to have sex", "won't accept no", "ignores when i say no"),
-        "economic": ("won't give me money", "wont give me money", "controls the money", "forbids me to work", "takes my earnings", "keeps all the money"),
-        "digital": ("password", "checks my phone", "checks my messages", "live location", "share my location", "tracks my phone", "reads my messages", "who i talk to", "social media password", "installed an app to watch"),
-        "coercive_control": ("not allowed to", "must ask permission", "forbids me to see", "won't let me see", "controls who i", "demands that i", "isolates me", "won't let me leave"),
+        "economic": ("won't give me money", "wont give me money", "controls the money", "controls my money", "my money", "forbids me to work", "takes my earnings", "keeps all the money", "salary", "takes all", "ask him for money", "no money for medicine"),
+        "digital": ("password", "checks my phone", "checks my messages", "live location", "share my location", "tracks my phone", "reads my messages", "who i talk to", "social media password", "installed an app to watch", "private photos", "post my", "threatening messages", "my location"),
+        "coercive_control": ("not allowed to", "must ask permission", "forbids me to see", "won't let me see", "controls who i", "demands that i", "isolates me", "won't let me leave", "everyone i talk to", "i talk to", "leave the house without permission"),
     },
     "my": {
         "physical": ("ရိုက်တယ်", "ထိုးတယ်", "ဆဲတယ်", "ပုတ်တယ်", "ကန်တယ်", "သတ်တယ်", "နာကျင်အောင် လုပ်တယ်"),
         "emotional": ("ခြိမ်းခြောက်တယ်", "အော်တယ်", "ဆဲတယ်", "အပြစ်တင်တယ်", "စော်ကားတယ်", "သိမ်ငယ်အောင် လုပ်တယ်"),
         "sexual": ("အတင်းအကျပ်", "ငြင်းတာ မရဘူး"),
-        "economic": ("ငွေ မပေးဘူး", "ပိုက်ဆံကို ထိန်းချုပ်တယ်", "အလုပ် မလုပ်ရ", "ဝင်ငွေ အားလုံး သိမ်းတယ်"),
-        "digital": ("စကားဝှက်", "ဖုန်းကို စစ်တယ်", "မက်ဆေ့ချ် စစ်တယ်", "တည်နေရာ", "စောင့်ကြည့်တယ်", "ဖုန်းကို ကြည့်တယ်"),
-        "coercive_control": ("ခွင့်မပြုဘူး", "ခွင့်ပြုချက်တောင်းရတယ်", "မတွေ့ရ", "ထိန်းချုပ်တယ်", "တည်နေရာ ပို့ခိုင်းတယ်", "တစ်ယောက်တည်း"),
+        "economic": ("ငွေ မပေးဘူး", "ပိုက်ဆံကို ထိန်းချုပ်တယ်", "အလုပ် မလုပ်ရ", "ဝင်ငွေ အားလုံး သိမ်းတယ်", "သိမ်းထားတယ်", "ဝင်ငွေ", "လစာ", "ငွေတောင်းရင်"),
+        "digital": ("စကားဝှက်", "ဖုန်းကို စစ်တယ်", "မက်ဆေ့ချ် စစ်တယ်", "တည်နေရာ", "စောင့်ကြည့်တယ်", "ဖုန်းကို ကြည့်တယ်", "ကိုယ်ရေးပုံ", "အွန်လိုင်း"),
+        "coercive_control": ("ခွင့်မပြုဘူး", "ခွင့်ပြုချက်တောင်းရတယ်", "မတွေ့ရ", "ထိန်းချုပ်တယ်", "တည်နေရာ ပို့ခိုင်းတယ်", "တစ်ယောက်တည်း", "စကားပြောခွင့် မပေး", "စကားပြောသူ"),
     },
 }
 

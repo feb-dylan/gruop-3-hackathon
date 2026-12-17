@@ -52,7 +52,7 @@ export function HelpPage() {
       <p className="mt-2 max-w-3xl text-lg">{t('help.intro')}</p>
 
       <p className="mt-4 rounded-xl bg-amber-100 p-3 font-bold text-amber-950" role="note">
-        ⚠️ {t('help.disclaimer')}
+        ⚠{t('help.disclaimer')}
       </p>
 
       <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label={t('help.title')}>
@@ -97,6 +97,34 @@ export function HelpPage() {
               {t('help.phone')}: <span dir="ltr">{org.phone}</span>
             </p>
             <p className="mt-2 text-lg">{org.services}</p>
+            {(org.languages || org.availability || org.confidentiality || org.last_verified) && (
+              <dl className="mt-2 grid gap-1 text-sm text-stone-700">
+                {org.languages && (
+                  <div>
+                    <dt className="inline font-bold">{t('help.languages')}: </dt>
+                    <dd className="inline">{org.languages}</dd>
+                  </div>
+                )}
+                {org.availability && (
+                  <div>
+                    <dt className="inline font-bold">{t('help.availability')}: </dt>
+                    <dd className="inline">{org.availability}</dd>
+                  </div>
+                )}
+                {org.confidentiality && (
+                  <div>
+                    <dt className="inline font-bold">{t('help.confidentiality')}: </dt>
+                    <dd className="inline">{org.confidentiality}</dd>
+                  </div>
+                )}
+                {org.last_verified && (
+                  <div>
+                    <dt className="inline font-bold">{t('help.lastVerified')}: </dt>
+                    <dd className="inline">{org.last_verified}</dd>
+                  </div>
+                )}
+              </dl>
+            )}
           </li>
         ))}
       </ul>

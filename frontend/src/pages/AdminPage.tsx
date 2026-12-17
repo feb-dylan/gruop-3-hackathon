@@ -5,9 +5,12 @@ import { Link } from 'react-router'
 import {
   fetchAdminCase,
   fetchAdminCases,
+  fetchAdminHelpers,
   helperReply,
   preparePacket,
+  setHelperStatus,
   updateAdminCase,
+  type AdminHelper,
   type CaseDetail,
   type SupportCase,
 } from '../lib/api'
@@ -36,6 +39,7 @@ export function AdminPage() {
   const [saved, setSaved] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(false)
+  const [helpers, setHelpers] = useState<AdminHelper[]>([])
 
   const isAdmin = user?.role === 'admin'
 
@@ -55,6 +59,24 @@ export function AdminPage() {
     if (isAdmin) void load()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAdmin, filter])
+
+  useEffect(() => {
+    if (!isAdmin) return
+    fetchAdminHelpers()
+      .then(setHelpers)
+      .catch(() => setHelpers([]))
+  }, [isAdmin])
+
+  async function changeHelperStatus(userId: number, status: string) {
+    try {
+      const updated = await setHelperStatus(userId, status)
+      setHelpers((prev) =>
+        prev.map((h) => (h.user_id === updated.user_id ? { ...h, ...updated } : h)),
+      )
+    } catch {
+      setError(true)
+    }
+  }
 
   async function openCase(c: SupportCase) {
     setSaved(false)
@@ -123,7 +145,7 @@ export function AdminPage() {
   if (!user) {
     return (
       <div className="rounded-2xl bg-white p-6 shadow">
-        <h1 className="text-2xl font-extrabold">🛡️ {t('admin.title')}</h1>
+        <h1 className="text-2xl font-extrabold">🛡{t('admin.title')}</h1>
         <p className="mt-2 text-lg">{t('admin.loginFirst')}</p>
         <Link
           to="/login"
@@ -138,7 +160,7 @@ export function AdminPage() {
   if (!isAdmin) {
     return (
       <div className="rounded-2xl bg-white p-6 shadow">
-        <h1 className="text-2xl font-extrabold">🛡️ {t('admin.title')}</h1>
+        <h1 className="text-2xl font-extrabold">🛡{t('admin.title')}</h1>
         <p className="mt-2 text-lg font-bold text-red-900" role="alert">
           {t('admin.forbidden')}
         </p>
@@ -154,7 +176,7 @@ export function AdminPage() {
 
   return (
     <div>
-      <h1 className="text-3xl font-extrabold">🛡️ {t('admin.title')}</h1>
+      <h1 className="text-3xl font-extrabold">🛡{t('admin.title')}</h1>
       <p className="mt-2 max-w-3xl text-lg">{t('admin.subtitle')}</p>
 
       <ul className="mt-4 grid gap-3 sm:grid-cols-3" aria-label={t('admin.title')}>
@@ -219,7 +241,7 @@ export function AdminPage() {
                       {c.ref_code || `#${c.id}`} · {c.category}
                       {c.urgency === 'urgent' && (
                         <span className="rounded-full bg-red-700 px-2 py-0.5 text-sm text-white">
-                          🚨 {t('admin.urgencyUrgent')}
+                          {t('admin.urgencyUrgent')}
                         </span>
                       )}
                       <span className="rounded-full bg-stone-200 px-2 py-0.5 text-sm">
@@ -319,15 +341,15 @@ export function AdminPage() {
                   disabled={!replyText.trim()}
                   className="touch-target mt-2 rounded-xl bg-teal-800 px-5 py-3 font-extrabold text-white hover:bg-teal-900 disabled:opacity-50"
                 >
-                  💬 {t('admin.sendReply')}
+                  {t('admin.sendReply')}
                 </button>
               </div>
 
               <div className="mt-5 border-t-2 border-stone-200 pt-4">
-                <h3 className="font-extrabold">🚓 {t('admin.packetTitle')}</h3>
+                <h3 className="font-extrabold">{t('admin.packetTitle')}</h3>
                 {!selected.consent_police && (
                   <p className="mt-1 text-base font-bold text-amber-900" role="alert">
-                    ⚠️ {t('admin.consentPolice')}: —
+                    ⚠{t('admin.consentPolice')}: —
                   </p>
                 )}
                 <div className="mt-2 flex flex-wrap gap-2">
@@ -336,7 +358,7 @@ export function AdminPage() {
                     onClick={() => void makePacket()}
                     className="touch-target rounded-xl bg-rose-700 px-5 py-3 font-extrabold text-white hover:bg-rose-800"
                   >
-                    🚓 {t('admin.preparePacket')}
+                    {t('admin.preparePacket')}
                   </button>
                   {selected.packet && (
                     <button
@@ -394,12 +416,63 @@ export function AdminPage() {
                 onClick={() => void saveCase()}
                 className="touch-target mt-4 rounded-2xl bg-teal-800 px-6 py-3 text-lg font-extrabold text-white hover:bg-teal-900"
               >
-                💾 {t('admin.save')}
+                {t('admin.save')}
               </button>
             </>
           )}
         </section>
       </div>
+
+      <section className="mt-8" aria-labelledby="helpers-admin-title">
+        <h2 id="helpers-admin-title" className="text-2xl font-extrabold">
+          {t('admin.helpersTitle')}
+        </h2>
+        <p className="mt-1 text-base">{t('admin.helpersHint')}</p>
+        {helpers.length === 0 ? (
+          <p className="mt-3 rounded-2xl bg-white p-5 text-lg shadow">{t('admin.noHelpers')}</p>
+        ) : (
+          <ul className="mt-3 space-y-2">
+            {helpers.map((h) => (
+              <li key={h.user_id} className="flex flex-wrap items-center gap-2 rounded-2xl bg-white p-4 shadow">
+                <strong>{h.display_name || h.username}</strong>
+                <span className="text-sm text-stone-600">@{h.username}</span>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-sm font-bold ${
+                    h.status === 'verified'
+                      ? 'bg-teal-100 text-teal-900'
+                      : h.status === 'blocked'
+                        ? 'bg-red-100 text-red-900'
+                        : 'bg-amber-100 text-amber-950'
+                  }`}
+                >
+                  {t(`admin.helperStatus_${h.status}`)}
+                </span>
+                {h.region && <span className="text-sm">{h.region}</span>}
+                <div className="ms-auto flex gap-2">
+                  {h.status !== 'verified' && (
+                    <button
+                      type="button"
+                      onClick={() => void changeHelperStatus(h.user_id, 'verified')}
+                      className="touch-target rounded-lg bg-teal-800 px-3 py-1 font-bold text-white hover:bg-teal-900"
+                    >
+                      {t('admin.verifyHelper')}
+                    </button>
+                  )}
+                  {h.status !== 'blocked' && (
+                    <button
+                      type="button"
+                      onClick={() => void changeHelperStatus(h.user_id, 'blocked')}
+                      className="touch-target rounded-lg bg-red-700 px-3 py-1 font-bold text-white hover:bg-red-800"
+                    >
+                      {t('admin.blockHelper')}
+                    </button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   )
 }

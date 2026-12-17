@@ -7,7 +7,7 @@
   "nav": {
     "home": "Home",
     "dashboard": "Dashboard",
-    "support": "AI Support",
+    "support": "Support",
     "safetyPlan": "Safety Plan",
     "digitalSafety": "Digital Safety",
     "rights": "Know Your Rights",
@@ -17,7 +17,8 @@
     "quickExit": "Quick Exit",
     "discreet": "Discreet mode",
     "discreetOn": "Discreet mode on",
-    "menu": "Menu"
+    "menu": "Menu",
+    "helper": "Find a Helper"
   },
   "footer": {
     "privacy": "Your journal, contacts and safety plan stay only on this device. Nothing personal is sent to the server.",
@@ -242,7 +243,17 @@
     "clearAll": "Delete all entries",
     "loadSample": "Load a sample entry (demo)",
     "sampleTitle": "Sample entry (demo)",
-    "sampleText": "Demo entry for team testing only. Replace with your own private notes anytime — they never leave this device unless you export them."
+    "sampleText": "Demo entry for team testing only. Replace with your own private notes anytime — they never leave this device unless you export them.",
+    "newEntry": "New entry",
+    "editEntry": "Editing entry",
+    "saveChanges": "Save changes",
+    "cancelEdit": "Cancel edit",
+    "feelings": "Feelings",
+    "actions": "Actions taken",
+    "search": "Search entries",
+    "allCategories": "All categories",
+    "timeline": "Timeline (oldest first)",
+    "edit": "Edit"
   },
   "help": {
     "title": "Find Help",
@@ -258,7 +269,11 @@
     "error": "Could not load organisations. Please try again.",
     "disclaimer": "Only verified organisations will be listed here. If you need help now, use AI Support or send a case to the support/police dashboard.",
     "empty": "No verified organisations listed yet. We are checking names and phone numbers against current sources before publishing them.",
-    "region": "Region"
+    "region": "Region",
+    "languages": "Languages",
+    "availability": "Availability",
+    "confidentiality": "Confidentiality",
+    "lastVerified": "Last verified"
   },
   "quickExit": {
     "title": "Quick Exit",
@@ -306,7 +321,21 @@
     "save": "Save profile",
     "saved": "Profile saved.",
     "skip": "Skip for now",
-    "continueBtn": "Continue"
+    "continueBtn": "Continue",
+    "privacyTitle": "Privacy & my data",
+    "privacyIntro": "You stay in control: delete what is stored, on the server and on this device, at any time.",
+    "deleteDataTitle": "Delete all my data",
+    "deleteDataText": "Removes your sent cases, profile answers (region, situation, trusted contact) and everything saved on this device (journal, media, safety plan, checker answers). Your account stays.",
+    "deleteDataBtn": "Delete all my data",
+    "deleteAccountTitle": "Delete my account",
+    "deleteAccountText": "Permanently removes your account and everything listed above. This cannot be undone.",
+    "deleteAccountBtn": "Delete my account",
+    "confirmPassword": "Enter your password to confirm:",
+    "confirmDeleteAccount": "Permanently delete my account",
+    "deleteAccountError": "Password is wrong, or something went wrong. Nothing was deleted.",
+    "confirmSure": "Are you sure?",
+    "confirmYes": "Yes, delete",
+    "cancel": "Cancel"
   },
   "supportFlow": {
     "chooseCategory": "What is happening? Choose the closest category — or ask anything directly.",
@@ -552,7 +581,15 @@
     "saved": "Saved.",
     "urgency": "Urgency",
     "urgencyNormal": "Normal",
-    "urgencyUrgent": "Urgent"
+    "urgencyUrgent": "Urgent",
+    "helpersTitle": "Helpers (verification & moderation)",
+    "helpersHint": "Only verified helpers appear in Find a Helper. Block a helper if they break the rules (pressure, sharing information, impersonating professionals).",
+    "noHelpers": "No helper applications yet.",
+    "helperStatus_pending": "Pending",
+    "helperStatus_verified": "Verified",
+    "helperStatus_blocked": "Blocked",
+    "verifyHelper": "Verify",
+    "blockHelper": "Block"
   },
   "mycase": {
     "nav": "My Case",
@@ -612,5 +649,29 @@
     "recordDesc": "Save it privately in My Journey.",
     "listen": "I just want someone to listen",
     "listenDesc": "I am not ready to take action."
+  },
+  "feedback": {
+    "helpful": "Was this helpful?",
+    "up": "Helpful",
+    "down": "Not helpful",
+    "comment": "What was wrong? (optional)",
+    "send": "Send feedback",
+    "thanks": "Thank you for your feedback."
+  },
+  "helper": {
+    "title": "Find a Helper",
+    "intro": "Verified helpers are trained volunteers and support workers who listen and explain options. They do not decide for you, and they see only what you choose to share.",
+    "listTitle": "Verified helpers",
+    "empty": "No verified helpers are listed yet. Applying as a helper requires an administrator to verify you first.",
+    "verified": "Verified",
+    "region": "Region",
+    "languages": "Languages",
+    "applyTitle": "Become a helper",
+    "applyIntro": "Apply to support women as a listener/explainer. An administrator reviews every application; only verified helpers are listed. Helpers may not pressure you to report or leave, share your information, or pretend to be a lawyer, therapist or emergency professional.",
+    "displayName": "Your display name",
+    "bio": "Short description (what you can help with)",
+    "applyBtn": "Apply as a helper",
+    "appliedPending": "Application received. An administrator will review it.",
+    "applyError": "Could not send your application. Please try again."
   }
 }

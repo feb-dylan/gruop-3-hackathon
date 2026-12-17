@@ -16,7 +16,7 @@ export function AssessmentCard({ assessment }: { assessment: Assessment }) {
       aria-label={t('assessment.title')}
       className="mt-3 rounded-2xl bg-white p-4 shadow ring-1 ring-stone-200"
     >
-      <h3 className="text-lg font-extrabold">🔍 {t('assessment.title')}</h3>
+      <h3 className="text-lg font-extrabold">{t('assessment.title')}</h3>
       {categories.length > 0 ? (
         <ul className="mt-2 space-y-3">
           {categories.map((cat) => (

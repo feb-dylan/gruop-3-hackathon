@@ -46,7 +46,7 @@ export function LandingPage() {
             to="/support"
             className="touch-target flex items-center rounded-2xl bg-rose-700 px-8 py-4 text-xl font-extrabold text-white hover:bg-rose-800"
           >
-            💬 {t('landing.talkNow')}
+            {t('landing.talkNow')}
           </Link>
           <Link
             to="/support"
@@ -67,7 +67,7 @@ export function LandingPage() {
         className="mt-8 rounded-2xl border-4 border-red-300 bg-red-50 p-5 shadow"
       >
         <h2 id="safety-now-title" className="text-2xl font-extrabold text-red-900">
-          🚨 {t('landing.safetyNowTitle')}
+          {t('landing.safetyNowTitle')}
         </h2>
         <p className="mt-2 text-lg">{t('landing.safetyNowText')}</p>
         <div className="mt-3 flex flex-wrap gap-2">
@@ -82,7 +82,7 @@ export function LandingPage() {
             onClick={toggleDiscreet}
             className="touch-target rounded-2xl bg-white px-6 py-3 text-lg font-extrabold text-stone-800 ring-2 ring-stone-400 hover:bg-stone-100"
           >
-            🕶️ {t('nav.discreet')}
+            🕶{t('nav.discreet')}
           </button>
         </div>
       </section>
@@ -141,7 +141,7 @@ export function LandingPage() {
 
       <section className="mt-8 rounded-2xl bg-white p-6 shadow" aria-labelledby="law-search-title">
         <h2 id="law-search-title" className="text-2xl font-bold">
-          ⚖️ {t('rights.title')}
+          ⚖{t('rights.title')}
         </h2>
         <form onSubmit={onLawSearch} className="mt-3 flex gap-2" role="search">
           <label htmlFor="home-law-search" className="sr-only">

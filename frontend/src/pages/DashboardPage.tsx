@@ -2,12 +2,12 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
 const CARDS = [
-  { to: '/support', icon: '💬', titleKey: 'dashboard.supportTitle', textKey: 'dashboard.supportText' },
-  { to: '/safety-plan', icon: '🧭', titleKey: 'dashboard.safetyTitle', textKey: 'dashboard.safetyText' },
-  { to: '/digital-safety', icon: '🔐', titleKey: 'dashboard.digitalTitle', textKey: 'dashboard.digitalText' },
-  { to: '/rights', icon: '⚖️', titleKey: 'dashboard.rightsTitle', textKey: 'dashboard.rightsText' },
-  { to: '/help', icon: '🤝', titleKey: 'dashboard.helpTitle', textKey: 'dashboard.helpText' },
-  { to: '/journal', icon: '📔', titleKey: 'dashboard.journalTitle', textKey: 'dashboard.journalText' },
+  { to: '/support', titleKey: 'dashboard.supportTitle', textKey: 'dashboard.supportText' },
+  { to: '/safety-plan', titleKey: 'dashboard.safetyTitle', textKey: 'dashboard.safetyText' },
+  { to: '/digital-safety', titleKey: 'dashboard.digitalTitle', textKey: 'dashboard.digitalText' },
+  { to: '/rights', titleKey: 'dashboard.rightsTitle', textKey: 'dashboard.rightsText' },
+  { to: '/help', titleKey: 'dashboard.helpTitle', textKey: 'dashboard.helpText' },
+  { to: '/journal', titleKey: 'dashboard.journalTitle', textKey: 'dashboard.journalText' },
 ] as const
 
 export function DashboardPage() {
@@ -23,9 +23,6 @@ export function DashboardPage() {
               to={card.to}
               className="block h-full rounded-2xl bg-white p-5 shadow transition hover:shadow-lg"
             >
-              <span aria-hidden="true" className="text-4xl">
-                {card.icon}
-              </span>
               <h2 className="mt-2 text-xl font-bold text-teal-900">{t(card.titleKey)}</h2>
               <p className="mt-1 text-lg">{t(card.textKey)}</p>
             </Link>

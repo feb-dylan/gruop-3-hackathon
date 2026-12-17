@@ -77,6 +77,18 @@ in Burmese or English.
     reviewing → needs-info → info-provided → packet-ready → referred →
     closed). Survivors follow their case at **My Case** (login or
     reference + access code). See `docs/CASE_FLOW.md`.
+11. **Helper network** — anyone signed in can apply to be a helper
+    (listener/explainer); only an admin can **verify or block** them
+    (Support Desk → Helpers), and only verified helpers appear in
+    **Find a Helper**. Helpers never see chats, journals or checker answers.
+12. **Survivor data controls & AI feedback** — "Delete all my data" and
+    "Delete my account" (password-confirmed) in the profile, clearing both
+    server records and this device; 👍/👎 feedback on AI answers (stores only
+    the rating and an optional comment, never the conversation text).
+13. **Classifier evaluation** — reviewable bilingual cases
+    (`backend/eval_data/sample_cases.jsonl`) scored by
+    `python -m scripts.evaluate_classifier` (currently 83% exact-match;
+    already drove real keyword fixes for economic/digital/coercive detection).
 
 ## Run locally
 

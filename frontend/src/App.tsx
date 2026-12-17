@@ -5,6 +5,7 @@ import { PinGate } from './components/PinGate'
 import { AdminPage } from './pages/AdminPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { DigitalSafetyPage } from './pages/DigitalSafetyPage'
+import { HelperPage } from './pages/HelperPage'
 import { HelpPage } from './pages/HelpPage'
 import { JournalPage } from './pages/JournalPage'
 import { LandingPage } from './pages/LandingPage'
@@ -44,6 +45,7 @@ export default function App() {
             }
           />
           <Route path="/help" element={<HelpPage />} />
+          <Route path="/helper" element={<HelperPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/profile" element={<ProfilePage />} />

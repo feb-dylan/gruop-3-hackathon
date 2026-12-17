@@ -2,7 +2,8 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 
-import { updateProfile, type AnswerLanguage } from '../lib/api'
+import { updateProfile, deleteMyAccount, deleteMyData, type AnswerLanguage } from '../lib/api'
+import { clearDeviceData } from '../lib/storage'
 import { useApp } from '../state'
 
 const REGIONS = [
@@ -41,6 +42,39 @@ export function ProfilePage() {
   const [discreetDefault, setDiscreetDefault] = useState(false)
   const [saved, setSaved] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [confirmDeleteData, setConfirmDeleteData] = useState(false)
+  const [confirmDeleteAccount, setConfirmDeleteAccount] = useState(false)
+  const [deletePassword, setDeletePassword] = useState('')
+  const [deleteError, setDeleteError] = useState(false)
+
+  async function onDeleteData() {
+    setBusy(true)
+    try {
+      await deleteMyData()
+      clearDeviceData()
+      setConfirmDeleteData(false)
+      await refreshAuth()
+    } catch {
+      setDeleteError(true)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function onDeleteAccount() {
+    setBusy(true)
+    setDeleteError(false)
+    try {
+      await deleteMyAccount(deletePassword)
+      clearDeviceData()
+      await refreshAuth()
+      void navigate('/')
+    } catch {
+      setDeleteError(true)
+    } finally {
+      setBusy(false)
+    }
+  }
 
   useEffect(() => {
     if (profile) {
@@ -209,6 +243,99 @@ export function ProfilePage() {
           </button>
         </div>
       </form>
+
+      <section className="mt-6 rounded-2xl bg-white p-5 shadow" aria-labelledby="privacy-data-title">
+        <h2 id="privacy-data-title" className="text-2xl font-extrabold">
+          {t('profile.privacyTitle')}
+        </h2>
+        <p className="mt-1 text-base">{t('profile.privacyIntro')}</p>
+
+        <div className="mt-4 rounded-xl bg-stone-50 p-4 ring-1 ring-stone-200">
+          <h3 className="text-lg font-bold">{t('profile.deleteDataTitle')}</h3>
+          <p className="mt-1 text-base">{t('profile.deleteDataText')}</p>
+          {!confirmDeleteData ? (
+            <button
+              type="button"
+              onClick={() => setConfirmDeleteData(true)}
+              className="touch-target mt-2 rounded-xl bg-white px-5 py-2 font-bold text-red-800 ring-2 ring-red-700 hover:bg-red-50"
+            >
+              {t('profile.deleteDataBtn')}
+            </button>
+          ) : (
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <span className="font-bold text-red-900">{t('profile.confirmSure')}</span>
+              <button
+                type="button"
+                onClick={() => void onDeleteData()}
+                disabled={busy}
+                className="touch-target rounded-xl bg-red-700 px-5 py-2 font-extrabold text-white hover:bg-red-800 disabled:opacity-50"
+              >
+                {t('profile.confirmYes')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteData(false)}
+                className="touch-target rounded-xl bg-white px-5 py-2 font-bold ring-2 ring-stone-400 hover:bg-stone-100"
+              >
+                {t('profile.cancel')}
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="mt-3 rounded-xl bg-red-50 p-4 ring-1 ring-red-300">
+          <h3 className="text-lg font-bold text-red-950">{t('profile.deleteAccountTitle')}</h3>
+          <p className="mt-1 text-base text-red-950">{t('profile.deleteAccountText')}</p>
+          {!confirmDeleteAccount ? (
+            <button
+              type="button"
+              onClick={() => setConfirmDeleteAccount(true)}
+              className="touch-target mt-2 rounded-xl bg-red-700 px-5 py-2 font-bold text-white hover:bg-red-800"
+            >
+              {t('profile.deleteAccountBtn')}
+            </button>
+          ) : (
+            <div className="mt-2 grid gap-2">
+              <label className="block font-bold text-red-950" htmlFor="delete-account-password">
+                {t('profile.confirmPassword')}
+              </label>
+              <input
+                id="delete-account-password"
+                type="password"
+                value={deletePassword}
+                onChange={(e) => setDeletePassword(e.target.value)}
+                autoComplete="current-password"
+                className="w-full max-w-sm rounded-xl border-2 border-red-400 px-3 py-2 text-lg"
+              />
+              {deleteError && (
+                <p className="rounded-xl bg-red-100 p-3 font-bold text-red-900" role="alert">
+                  {t('profile.deleteAccountError')}
+                </p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => void onDeleteAccount()}
+                  disabled={busy || !deletePassword}
+                  className="touch-target rounded-xl bg-red-700 px-5 py-2 font-extrabold text-white hover:bg-red-800 disabled:opacity-50"
+                >
+                  {t('profile.confirmDeleteAccount')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmDeleteAccount(false)
+                    setDeletePassword('')
+                  }}
+                  className="touch-target rounded-xl bg-white px-5 py-2 font-bold ring-2 ring-stone-400 hover:bg-stone-100"
+                >
+                  {t('profile.cancel')}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
     </div>
   )
 }

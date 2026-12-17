@@ -117,7 +117,7 @@ export function MyCasePage() {
 
   return (
     <div>
-      <h1 className="text-3xl font-extrabold">🛡️ {t('mycase.title')}</h1>
+      <h1 className="text-3xl font-extrabold">🛡{t('mycase.title')}</h1>
       <p className="mt-2 max-w-3xl text-lg">{t('mycase.intro')}</p>
 
       {user && (
@@ -220,6 +220,10 @@ export function MyCasePage() {
           <p className="mt-1 text-lg font-bold text-teal-900">
             {t(statusLabelKey(selected.status), { defaultValue: selected.status })} · {selected.created_at}
           </p>
+          <p className="mt-1 text-base">
+            {t('admin.consentPolice')}: <strong>{selected.consent_police ? '✓' : '—'}</strong> ·{' '}
+            {t('admin.consentMedical')}: <strong>{selected.consent_medical ? '✓' : '—'}</strong>
+          </p>
           <p className="mt-3 whitespace-pre-wrap text-lg">{selected.summary}</p>
 
           {detailEntries.length > 0 && (
@@ -275,13 +279,13 @@ export function MyCasePage() {
               disabled={!replyText.trim()}
               className="touch-target mt-2 rounded-xl bg-teal-800 px-5 py-3 font-extrabold text-white hover:bg-teal-900 disabled:opacity-50"
             >
-              💬 {t('mycase.sendReply')}
+              {t('mycase.sendReply')}
             </button>
           </div>
 
           {selected.packet && (
             <div className="mt-5">
-              <h3 className="font-extrabold">🚓 {t('mycase.packetTitle')}</h3>
+              <h3 className="font-extrabold">{t('mycase.packetTitle')}</h3>
               <pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap rounded-xl bg-stone-50 p-3 text-sm ring-1 ring-stone-200">
                 {selected.packet}
               </pre>

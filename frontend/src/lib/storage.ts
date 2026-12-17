@@ -23,3 +23,23 @@ export const STORAGE_KEYS = {
   journal: 'hershield.journal.v1',
   digital: 'hershield.digital.v1',
 } as const
+
+/** Erase every HerShield key on this device (journal, safety plan, checker,
+ *  saved steps/receipts…) plus journal media in IndexedDB. Exported files are
+ *  not affected. Used by "Delete all my data". */
+export function clearDeviceData(): void {
+  try {
+    for (const key of Object.keys(window.localStorage)) {
+      if (key.startsWith('hershield.')) window.localStorage.removeItem(key)
+    }
+    window.sessionStorage.removeItem('hershield.supportState.v1')
+    window.sessionStorage.removeItem('hershield.pinUnlocked')
+  } catch {
+    // storage blocked: nothing to clear here
+  }
+  try {
+    window.indexedDB.deleteDatabase('hershield-journal')
+  } catch {
+    // ignore
+  }
+}

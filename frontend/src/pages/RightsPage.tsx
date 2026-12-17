@@ -125,7 +125,7 @@ export function RightsPage() {
       <p className="mt-2 max-w-3xl text-lg">{t('rights.intro')}</p>
 
       <p className="mt-4 rounded-xl bg-amber-100 p-3 font-bold text-amber-950" role="note">
-        ⚠️ {t('rights.disclaimer')}
+        ⚠{t('rights.disclaimer')}
       </p>
 
       <form onSubmit={onSearch} className="mt-4 rounded-2xl bg-white p-4 shadow">
@@ -220,7 +220,7 @@ export function RightsPage() {
                 <strong className="text-lg">{title(hit)}</strong>
                 {hit.kind === 'knowledge' && (
                   <span className="rounded-full bg-amber-300 px-2 py-0.5 text-sm font-extrabold text-amber-950">
-                    📚 {t('rights2.knowledgeBadge')}
+                    {t('rights2.knowledgeBadge')}
                   </span>
                 )}
                 {hit.demo && (
@@ -271,7 +271,7 @@ export function RightsPage() {
                   to={`/support?ask=${encodeURIComponent(`${t('rights2.askAiPrefix')} ${title(hit)}`)}`}
                   className="touch-target flex items-center rounded-xl bg-rose-700 px-4 py-2 font-bold text-white hover:bg-rose-800"
                 >
-                  💬 {t('rights2.askAi')}
+                  {t('rights2.askAi')}
                 </Link>
                 <button
                   type="button"

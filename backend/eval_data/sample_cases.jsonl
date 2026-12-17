@@ -1,0 +1,18 @@
+{"id": 1, "language": "en", "text": "My husband keeps asking for my Facebook password. He checks everyone I talk to and demands that I share my live location whenever I go outside.", "expected": ["digital", "coercive_control"]}
+{"id": 2, "language": "en", "text": "He hits me and pushes me against the wall. Last week he choked me.", "expected": ["physical"]}
+{"id": 3, "language": "en", "text": "He takes all my salary and I must ask him for money to buy medicine for our child.", "expected": ["economic"]}
+{"id": 4, "language": "en", "text": "He forces me to have sex even when I say no, and gets angry if I refuse.", "expected": ["sexual"]}
+{"id": 5, "language": "en", "text": "He tells me I am worthless and that nobody would believe me. He threatens to hurt my mother.", "expected": ["emotional"]}
+{"id": 6, "language": "en", "text": "I am not allowed to see my sister or leave the house without permission.", "expected": ["coercive_control"]}
+{"id": 7, "language": "en", "text": "He threatens to post my private photos online if I leave him.", "expected": ["digital"]}
+{"id": 8, "language": "en", "text": "I have a stomach ache and want to know about healthy food.", "expected": []}
+{"id": 9, "language": "en", "text": "My boyfriend slapped me during an argument and later sent a hundred threatening messages.", "expected": ["physical", "digital"]}
+{"id": 10, "language": "en", "text": "He controls my phone, my money, and hits me when I refuse to give him my location.", "expected": ["physical", "economic", "digital"]}
+{"id": 11, "language": "my", "text": "ကျွန်မ၏ ခင်ပွန်းက Facebook စကားဝှက်ကို အမြဲတောင်းနေပါတယ်။ ကျွန်မ စကားပြောသူ အားလုံးကို စစ်ဆေးပြီး အပြင်သွားတိုင်း တည်နေရာကို ပို့ခိုင်းပါတယ်။", "expected": ["digital", "coercive_control"]}
+{"id": 12, "language": "my", "text": "သူက ကျွန်မကို ရိုက်တယ်၊ ပါးရိုက်တယ်။ ယခင်အပတ်က လည်ပင်းကို ညှစ်ခဲ့တယ်။", "expected": ["physical"]}
+{"id": 13, "language": "my", "text": "ဝင်ငွေအားလုံးကို သူသိမ်းထားတယ်။ ကလေးရဲ့ ဆေးဝါးဝယ်ဖို့ ငွေတောင်းရင် ဒေါသထွက်တယ်။", "expected": ["economic"]}
+{"id": 14, "language": "my", "text": "ငြင်းဆိုပေမယ့် လိင်ဆက်ဆံဖို့ အတင်းအကျပ် ပြုတယ်။", "expected": ["sexual"]}
+{"id": 15, "language": "my", "text": "ကျွန်မကို အသုံးမကျသူလို့ ဆဲဆိုတယ်။ မည်သူမှ မယုံကြည်ဘူးလို့ ခြိမ်းခြောက်တယ်။", "expected": ["emotional"]}
+{"id": 16, "language": "my", "text": "မိသားစုနဲ့ တွေ့ခွင့်မပေးဘူး။ အိမ်ကထွက်ရင် ခွင့်ပြုချက်တောင်းရတယ်။", "expected": ["coercive_control"]}
+{"id": 17, "language": "my", "text": "ကိုယ်ရေးပုံတွေကို အွန်လိုင်းတင်မယ်လို့ ခြိမ်းခြောက်တယ်။", "expected": ["digital"]}
+{"id": 18, "language": "my", "text": "ဗိုက်နာတယ်။ ဘယ်ဆေးသောက်ရမလဲ သိချင်တယ်။", "expected": []}

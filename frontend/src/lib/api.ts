@@ -107,6 +107,10 @@ export interface Organisation {
   phone: string
   services: string
   verified: boolean
+  languages?: string
+  availability?: string
+  confidentiality?: string
+  last_verified?: string
 }
 
 export interface HelpData {
@@ -192,8 +196,19 @@ async function getJson<T>(path: string, headers?: Record<string, string>): Promi
   return (await response.json()) as T
 }
 
-async function sendJson<T>(method: string, path: string, body: unknown, accessCode?: string): Promise<T> {
+async function request<T>(method: string, path: string, options: { body?: unknown } = {}): Promise<T> {
   const response = await fetch(path, {
+    method,
+    credentials: 'include',
+    headers: options.body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+  })
+  if (!response.ok) return parseError(response)
+  if (response.status === 204) return undefined as T
+  return (await response.json()) as T
+}
+
+async function sendJson<T>(method: string, path: string, body: unknown, accessCode?: string): Promise<T> {  const response = await fetch(path, {
     method,
     credentials: 'include',
     headers: {
@@ -350,6 +365,53 @@ export function helperReply(id: number, body: string): Promise<CaseDetail> {
 
 export function preparePacket(id: number): Promise<{ packet: string; case: CaseDetail }> {
   return sendJson('POST', `/api/admin/cases/${id}/packet`, {})
+}
+
+export function sendFeedback(rating: 'up' | 'down', category = '', comment = ''): Promise<{ status: string }> {
+  return sendJson('POST', '/api/feedback', { rating, category, comment })
+}
+
+export function deleteMyData(): Promise<{ status: string }> {
+  return request('DELETE', '/api/profiles/me/data')
+}
+
+export function deleteMyAccount(password: string): Promise<{ status: string }> {
+  return request('DELETE', '/api/profiles/me', { body: { password } })
+}
+
+export interface Helper {
+  user_id: number
+  display_name: string
+  bio: string
+  region: string
+  languages: string
+  status: string
+  verified_at: string | null
+}
+
+export interface AdminHelper extends Helper {
+  username: string
+}
+
+export function fetchHelpers(): Promise<Helper[]> {
+  return getJson('/api/helpers')
+}
+
+export function applyHelper(body: {
+  display_name: string
+  bio: string
+  region: string
+  languages: string
+}): Promise<{ status: string; note?: string }> {
+  return sendJson('POST', '/api/helpers/apply', body)
+}
+
+export function fetchAdminHelpers(): Promise<AdminHelper[]> {
+  return getJson('/api/admin/helpers')
+}
+
+export function setHelperStatus(userId: number, status: string): Promise<Helper> {
+  return sendJson('PATCH', `/api/admin/helpers/${userId}`, { status })
 }
 
 /** Current answer language from i18n (shared with the UI language in this prototype). */
