@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Outlet } from 'react-router'
 
 import { hasPin, verifyPin } from '../lib/pin'
+import { FaSignOutAlt } from 'react-icons/fa'
 import { useApp } from '../state'
 import { FaLock } from 'react-icons/fa'
 
@@ -274,9 +275,9 @@ export function Layout() {
                   <button
                     type="button"
                     onClick={() => void signOut()}
-                    className="touch-target rounded-lg bg-stone-100 px-3 py-2 text-base font-bold hover:bg-stone-200"
+                    className="touch-target flex items-center gap-1 rounded-lg bg-stone-100 px-3 py-2 text-base font-bold hover:bg-stone-200"
                   >
-                    {t('auth.logout')}
+                    <FaSignOutAlt aria-hidden="true" /> {t('auth.logout')}
                   </button>
                 </div>
               ) : (
