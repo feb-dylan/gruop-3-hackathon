@@ -37,7 +37,12 @@ def _score(query: str, tokens: list[str], heading: str, text: str) -> float:
     for token in tokens:
         if token.isdigit() and token in heading_low:
             score += 10.0  # section-number match is a strong signal
-        score += haystack.count(token)
+        if token in heading_low:
+            score += 3.0
+        elif token in haystack:
+            # Presence counts, repetition barely does: a chunk covering more
+            # distinct query terms beats a repetitive chunk repeating one term.
+            score += 1.0 + min(haystack.count(token), 3) * 0.1
     if tokens and any("\u1000" <= c <= "\u109f" for c in query):
         overlap = len(_trigrams(query) & _trigrams(text))
         score += overlap * 0.5

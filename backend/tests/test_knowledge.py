@@ -15,7 +15,16 @@ DEMO_MY = (
     "ကျွန်မ၏ ခင်ပွန်းက Facebook စကားဝှက်ကို အမြဲတောင်းနေပါတယ်။ "
     "ကျွန်မ စကားပြောသူ အားလုံးကို စစ်ဆေးပြီး အပြင်သွားတိုင်း တည်နေရာကို ပို့ခိုင်းပါတယ်။"
 )
-TEAM_FILES = {"Sexual Abuse.docx", "Emotional Abuse.docx", "Physical Abuse.docx", "Laws.txt"}
+TEAM_FILES = {
+    "Sexual Abuse.docx",
+    "Emotional Abuse.docx",
+    "Physical Abuse.docx",
+    "Laws.txt",
+    "Myanmar Penal Code 1860 (MLIS 2019) EN.txt",
+    "Child Rights Law 2019 (EN).txt",
+    "Telecommunications Law 2013 (EN).txt",
+    "GEN Service Provision Myanmar (EN).txt",
+}
 
 
 def test_team_sources_ingested_two_language_kbs():
@@ -31,7 +40,7 @@ def test_team_sources_ingested_two_language_kbs():
     finally:
         conn.close()
     assert {s["file_name"] for s in sources} == TEAM_FILES
-    assert en_chunks == 17  # 8 physical + 3 sexual + 6 emotional sections
+    assert en_chunks >= 90  # team docx (17) + MLIS batch (penal 35, telecom, child, GEN)
     assert my_chunks == 25  # Laws.txt paragraphs
 
 
@@ -53,8 +62,10 @@ def test_ingest_is_idempotent():
 def test_english_search_finds_section_375():
     hits = search_knowledge("rape without her consent fear of death or hurt", "en")
     assert hits
-    assert hits[0]["source_file"] == "Sexual Abuse.docx"
+    # Official MLIS Penal Code §375 and the team Sexual Abuse.docx both qualify;
+    # either may rank first, but the top hit must be a §375 rape chunk.
     assert "375" in hits[0]["heading"]
+    assert hits[0]["source_file"] in TEAM_FILES
 
 
 def test_section_number_search():
@@ -92,4 +103,30 @@ def test_knowledge_search_endpoint():
     assert response.status_code == 200
     hits = response.json()
     assert hits
-    assert hits[0]["source_file"] == "Emotional Abuse.docx"
+    assert "503" in hits[0]["heading"]
+
+
+def test_official_penal_code_376_punishment():
+    hits = search_knowledge("punishment for rape wife imprisonment", "en")
+    assert hits
+    assert hits[0]["source_file"].startswith("Myanmar Penal Code")
+    assert "376" in hits[0]["heading"]
+
+
+def test_telecom_66d_search():
+    hits = search_knowledge("extortion coercion unlawful restriction defamation telecommunications network", "en")
+    assert hits
+    assert hits[0]["source_file"].startswith("Telecommunications")
+    assert hits[0]["category"] == "digital"
+
+
+def test_child_rights_sexual_violence_definition():
+    hits = search_knowledge("sexual violence means force threat coercion child", "en")
+    assert hits
+    assert hits[0]["source_file"].startswith("Child Rights")
+
+
+def test_gen_services_search():
+    hits = search_knowledge("available services GBV survivors Myanmar shelter police health", "en")
+    assert hits
+    assert hits[0]["category"] == "services"

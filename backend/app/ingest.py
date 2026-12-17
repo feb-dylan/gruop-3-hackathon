@@ -27,7 +27,21 @@ FILE_CATEGORY = {
     "sexual abuse.docx": "sexual",
     "emotional abuse.docx": "emotional",
     "physical abuse.docx": "physical",
+    "telecommunications law 2013 (en).txt": "digital",
+    "child rights law 2019 (en).txt": "sexual",
+    "gen service provision myanmar (en).txt": "services",
+    "myanmar penal code 1860 (mlis 2019) en.txt": "laws_generic",
 }
+
+
+def penal_section_category(num: int) -> str:
+    if 319 <= num <= 338 or num in (351, 352):
+        return "physical"
+    if num in (354, 355, 375, 376):
+        return "sexual"
+    if 499 <= num <= 506:
+        return "emotional"
+    return "laws_generic"
 
 _SECTION_CATEGORY_WORDS = [
     ("physical", ("physical", "ကိုယ်ထိလက်ရောက်")),
@@ -57,7 +71,7 @@ def extract_docx_paragraphs(path: Path) -> list[str]:
     return paras
 
 
-def chunk_english_docx(paras: list[str], category: str) -> list[dict]:
+def chunk_english_docx(paras: list[str], category: str, section_category=None) -> list[dict]:
     """One chunk per Penal Code section (number paragraph starts a chunk)."""
     chunks: list[dict] = []
     current: dict | None = None
@@ -72,9 +86,10 @@ def chunk_english_docx(paras: list[str], category: str) -> list[dict]:
         if _SECTION_NUM.match(para):
             flush()
             title = paras[i + 1] if i + 1 < len(paras) else ""
+            chunk_category = section_category(int(para)) if section_category else category
             current = {
                 "heading": f"Section {para} — {title}".strip(" —"),
-                "category": category,
+                "category": chunk_category,
                 "language": "en",
                 "lines": [title] if title else [],
             }
@@ -89,6 +104,41 @@ def chunk_english_docx(paras: list[str], category: str) -> list[dict]:
     for c in chunks:
         c["text"] = "\n".join(c.pop("lines")).strip()
     return [c for c in chunks if c["text"]]
+
+
+def chunk_generic_text(text: str, category: str) -> list[dict]:
+    """Paragraph/window chunking for extracted English texts without section lines."""
+    blocks = [b.strip() for b in re.split(r"\n\s*\n", text) if b.strip()]
+    chunks: list[dict] = []
+    buf: list[str] = []
+    buf_len = 0
+
+    def flush():
+        nonlocal buf, buf_len
+        if buf:
+            joined = "\n".join(buf).strip()
+            if joined:
+                chunks.append(
+                    {
+                        "heading": joined.splitlines()[0][:70],
+                        "category": category,
+                        "language": detect_language(joined),
+                        "text": joined,
+                    }
+                )
+            buf, buf_len = [], 0
+
+    for block in blocks:
+        for line in block.splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            if buf_len + len(line) > 1200 and buf:
+                flush()
+            buf.append(line)
+            buf_len += len(line)
+    flush()
+    return chunks
 
 
 def _category_for_heading(heading: str, fallback: str) -> str:
@@ -155,11 +205,22 @@ def ingest_team_sources(conn=None) -> list[dict]:
                 continue
 
             lower = path.name.lower()
+            default_category = FILE_CATEGORY.get(lower, "laws_generic")
             if path.suffix.lower() == ".docx":
-                category = FILE_CATEGORY.get(lower, "laws_generic")
-                chunks = chunk_english_docx(extract_docx_paragraphs(path), category)
+                chunks = chunk_english_docx(extract_docx_paragraphs(path), default_category)
             elif path.suffix.lower() == ".txt":
-                chunks = chunk_burmese_txt(path.read_text(encoding="utf-8"))
+                text = path.read_text(encoding="utf-8")
+                if detect_language(text) == "my":
+                    chunks = chunk_burmese_txt(text)
+                else:
+                    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+                    has_sections = any(_SECTION_NUM.match(ln) for ln in lines)
+                    if "penal code" in lower:
+                        chunks = chunk_english_docx(lines, default_category, penal_section_category)
+                    elif has_sections:
+                        chunks = chunk_english_docx(lines, default_category)
+                    else:
+                        chunks = chunk_generic_text(text, default_category)
             else:
                 continue
 

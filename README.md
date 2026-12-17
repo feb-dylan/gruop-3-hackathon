@@ -53,11 +53,12 @@ in Burmese or English.
    skippable profile questionnaire (language, region, situation category,
    trusted contact, discreet-mode default) personalising the UX. Only the
    profile is stored server-side.
-8. **Team knowledge base** — the team's searchable sources in
-   `backend/data/team_sources/` (Penal Code extracts EN + Burmese law
-   summaries) ingested into two language-partitioned KBs (42 chunks) and
-   retrieved by the AI Support chat with per-hit provenance. See
-   `docs/KNOWLEDGE_SOURCES.md`.
+8. **Team knowledge base** — searchable sources in
+   `backend/data/team_sources/` (team Penal Code extracts EN + Burmese law
+   summaries, plus official MLIS Penal Code/Child Rights/Telecommunications
+   texts and the GEN service-provision report) ingested into two
+   language-partitioned KBs (119 chunks) and retrieved by the AI Support
+   chat with per-hit provenance. See `docs/KNOWLEDGE_SOURCES.md`.
 
 ## Run locally
 

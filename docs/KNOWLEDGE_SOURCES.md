@@ -29,7 +29,27 @@ file + heading, shown in the chat under "From our knowledge base".
 | `Emotional Abuse.docx` | en | emotional | 6 | §499 Defamation · §500 Punishment for defamation · §503 Criminal intimidation · §504 Intentional insult · §505 Public mischief · §506 Punishment for criminal intimidation |
 | `Laws.txt` | my | physical/emotional/sexual/economic/digital | 25 | Burmese summaries: Physical (§321/323, §322/325, §351/352) · Emotional (§503/506, §499/500, §504) · Sexual (§375/376, §354, Child Rights Law 2019) · Economic (property/labour/family provisions) · Digital (Communications Act §66(d), §503/506/499, password/phone notes) |
 
-Total: **42 chunks** (17 en + 25 my).
+Total (team batch): **42 chunks** (17 en + 25 my). See Batch 2 below for the official-source additions (KB total now 119 chunks).
+
+## Batch 2 — official sources found & ingested (2026-12-17)
+
+Extracted from official/public PDFs into `data/team_sources/` (extractor kept
+out of the repo; texts are the ingested sources of record):
+
+| File | KB | Category | Chunks | Source (official) |
+|---|---|---|---|---|
+| `Myanmar Penal Code 1860 (MLIS 2019) EN.txt` | en | physical/sexual/emotional per section | 35 | Myanmar Law Information System via UNODC SHERLOC — Penal Code incorporating amendments to 25 March 2019. Sections 319–338, 351–355, 375–376, 499–506. **Authoritative §376** ("Punishment for rape", incl. wife sub-sections) — supersedes the team docx §376 text where they differ. |
+| `Telecommunications Law 2013 (EN).txt` | en | digital | 4 | Myanmar Trade Portal (Ministry of Transport and Communications). §66 incl. (d) extortion/coercion/unlawful restriction/defamation via network. Note: this translation predates the 2017 amendment (max 3 years → 2 years, bail, affected-person complaints per Library of Congress). |
+| `Child Rights Law 2019 (EN).txt` | en | sexual | 7 | Child Rights Law No. 22/2019, unofficial English translation via IOM/Watchlist mirror (MLIS original). Definition windows: sexual/emotional violence, protection chapter, offences. |
+| `GEN Service Provision Myanmar (EN).txt` | en | services | 31 | Gender Equality Network (LIFT), *Service Provision for GBV Survivors in Myanmar* — service mapping/survivor-centred approach. **Contacts are NOT auto-published to Find Help** — team must verify current details first (directory describes services circa 2018). |
+
+KB totals after Batch 2: **119 chunks (94 en + 25 my)** across 8 files.
+Retrieval scoring now uses token coverage (presence, not repetition) so
+short precise sections (e.g. Telecom §66) outrank long repetitive ones.
+
+Still wanted (future batches): Burmese official PDFs with clean text
+(MLIS Burmese PDFs OCR poorly), Supreme Court judgment PDFs (sample cases),
+NNEDV/WHO safety-planning guides, UN Women VAW handbook excerpts.
 
 ## Flags for the team
 

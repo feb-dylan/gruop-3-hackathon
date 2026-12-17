@@ -1,0 +1,607 @@
+
+
+Service Provision 
+for Gender-Based Violence Survivors 
+in Myanmar 
+The Gender Equality Network 
+• 
+Yangon, Myanmar 
+@All rights reserved 
+Printed in Myanmar, April 2018 
+Layout, Design by Shor Myar Htwe 
+Table of contents 
+ 
+ 
+Abbreviations 1 
+Definition of key terms in the assessment 2 
+Acknowledgment 4 
+Executive Summary 5 
+1. Introduction 10 
+2. Purpose and Methods of the Study 13 
+2.1. Purpose of the Study 13 
+2.2. Methodology of the Study 13 
+2.2.1. Basic approach: Participatory research 13 
+2.2.2. Nature of research: Qualitative research 13 
+2.2.3. Literature review 13 
+2.2.4. Data collection methods 13 
+2.2.5. Ethical considerations 16 
+2.2.6. Data analysis process 13 
+2.2.7. Duration and fieldwork of the study 17 
+2.2.8. Limitations of the methodology 17 
+3. Gender-Based Violence in Myanmar 18 
+3.1. Types of GBV in Myanmar 18 
+3.1.1. Domestic violence 20 
+3.1.2. Sexual violence 20 
+3.1.3. Sexual violence by state 21 
+3.1.4. Sexual harassment 22 
+3.1.5. Cross-border trafficking 22 
+3.2. Consequences of GBV 23 
+4. Legal and Policy Frameworks in Myanmar for GBV Survivors 24 
+4.1. Laws and Policies 24 
+4.2. National Mechanism for Protection of Women from GBV 25 
+5. Current Needs of Survivors of GBV in Myanmar 27 
+6. Available Services for GBV Survivors in Myanmar 30 
+6.1. Crisis Services 30 
+6.2. Counselling Services 31 
+6.3. Health Services 32 
+6.4. Legal Counselling 32 
+6.5. Safe Space/Shelter 33 
+6.6. Rehabilitation and Re-integration 33 
+6.7. Prevention Services 33 
+ 
+ 
+7. Organisations Providing Support Services in Myanmar 34 
+8. Gaps and Challenges for GBV Survivors to Access to Services 34 
+8.1. Customary and Perceptional Barriers amongst Women 35 
+8.1.1. Women’s awareness about GBV is limited 35 
+8.1.2. Customary practices preventing women from seeking justice 36 
+8.1.3. Limited trust amongst women in the police/authorities 36 
+8.2. Limited Information and Accessibility to Services for GBV Survivors 37 
+8.3. Limited Access to Safe Shelters 37 
+8.4. Gaps in Knowledge and Capacity amongst Duty Bearers 38 
+8.4.1. Local government has limited understanding and skills in GBV interventions 38 
+8.4.2. Police and courts minimise GBV 38 
+8.5. Lack of Protocols for GBV Identification and Responses in the Healthcare System 39 
+8.6. Cost as a Barrier to Services 40 
+8.7. Confidentiality was almost Non-existent 40 
+8.8. Referral/Monitoring 41 
+8.9. Infrastructure/Transportation 41 
+9. Next Steps and Recommendations 42 
+9.1. Fundamental Approach: Survivor-centred Approach 43 
+9.2. Ensure the Draft PoVAW Law Includes Service Provisions as a State Obligation 43 
+9.3. Expand the Availability of GBV Services 44 
+9.4. Develop a Coordinated Response at All the Levels 44 
+9.5. Develop a System of Referral/Case Management 45 
+9.6. Continue to Provide and Expand Training 45 
+9.7. Strengthen the Standard Operational Manuals/Procedures/Protocols and Health Protocols 46 
+9.8. Support Efforts that Respect Survivors’ Safety, Rights and Confidentiality 46 
+Organisation Acronyms 47 
+Annex 1 Organisation of Service Type by States/Regions 48 
+Figure 1 Service Provision on Counselling 50 
+Figure 2 Service Provision on Health 51 
+Figure 3 Service Provision on File Complaint to Police 52 
+Figure 4 Service Provision on Legal 53 
+Figure 5 Service Provision on Vocational Training 54 
+Figure 6 Service Provision on Prevention 55 
+Figure 7 Service Provision on Shelter 56 
+Annex 2 Bibliography 57 
+ 
+ 
+ 
+Service Provision for Gender-Based Violence Survivors in Myanmar 
+Gender Equality Network 
+Abbreviations 
+CEDAW Convention on the Elimination of All Forms of Discrimination Against Women 
+CSO Civil Society Organisation 
+DSW Department of Social Welfares 
+MOHA Ministry of Home Affairs 
+DV Domestic Violence 
+DEVAW Declaration on the Elimination of Violence Against Women 
+FGD Focus Group Discussion 
+GA General Administration 
+GBV Gender-Based Violence 
+ILO International Labour Organization 
+INGO International Non-Governmental Organisation 
+MJA Myanmar Justice Association 
+MMCWA Myanmar Maternal and Child Welfare Association 
+MOHS Ministry of Health and Sports 
+MSI Marie Stopes International 
+MSM Men who have Sex with Men 
+MWCUC Mon State Women and Children Upgrade Centre Team 
+MWAF Myanmar Women’s Affairs Federation 
+LCM Legal Clinic Myanmar 
+NGO Non-Governmental Organisation 
+OSWSC One Stop Women Support Centre 
+PoVAW Prevention and Protection of Violence Against Women 
+PWO Palaung Women’s Organization 
+TWO Ta’ang Women’s Organization 
+UN United Nations 
+UNDP United Nations Development Programme 
+UNFPA United Nations Population Fund 
+UNICEF United Nations Children’s Fund 
+USC Union Supreme Court 
+WAO Women’s Affairs Organisations 
+WLB Women’s League of Burma 
+WOMEN Women Organization for Modern Economy and Nursing 
+1 
+Service Provision for Gender-Based Violence Survivors in Myanmar 
+Gender Equality Network 
+Definition of key terms in the assessment1 
+1 Definitions here are extracted from “The Prevention and Protection of Violence against Women Law (Draft)” as of January 2017, with only 
+key terms quoted for the purpose of this assessment study. 
+2 GEN, 2015 
+Term Definition 
+Gender Socially constructed roles, behaviors, and attributes that society 
+considers appropriate for men and women. 
+Child A person under the 18 years of age. 
+Violence Against Women Whether in social, economic and cultural sector or in workplaces or 
+networking or in media, or in other places, discriminates against 
+woman, for being a woman by violating women’s rights. It includes acts 
+or omissions that inflict physical, mental, sexual or economic harm or 
+threats and coercive acts. 
+Domestic Violence Any act which causes woman harm by a blood related family member 
+or other family members or her intimate partner. This can include 
+physical, psychological, sexual or economic abuse through violating 
+woman’s rights and discriminating against her. 
+Marital Rape Without the consent of the woman, sexual act committed by spouse or 
+ex-spouse with no legal divorce but who lives separately. 
+Rape Rape is defined as “forced or coerced sex; the use of force, coercing or 
+psychological intimidation by one person that requires another person 
+to engage in a sex act against her or his will, whether or not the act is 
+completed” (Fulu et al., 2013)2. 
+Physical Violence Any form of abuse with or without a weapon or an object to harm a 
+woman’s body or body parts or to cause damage or death to a woman, 
+intentionally or unintentionally torturing, abusing, insulting, forced 
+imprisonment, isolation or restraining the freedom. 
+Psychological Violence Any form of abuse causing emotional harm, and causes to diminish a 
+woman’s reputation including acts of verbal abuse, harassment, 
+control, humiliation, intimidation, negligence, isolation, silence with 
+grudge, or disgrace. 
+Sexual Violence Rape, sexual assault, sexual torture, sexual slavery, sexual harassment 
+or disclosure and distribution of sexual acts to be witnessed by others. 
+Economic Violence Any act to damage, confiscate, limit, exploit or prohibit a woman’s 
+2 
+Service Provision for Gender-Based Violence Survivors in Myanmar 
+Gender Equality Network 
+3 For this assessment, the term “victim” is not preferentially used but the term “survivor” is more often used throughout the report. This is 
+because the term “victim” implies helplessness and pity which might not adequately describe the experiences of some women who have 
+experienced VAW. Additionally, the term 'victim' is often perceived to be related to the criminal justice process, and many women who 
+experience VAW never engage with that process. On the other hand, the term “survivor” implies that women are able to take control of 
+their own lives by overcoming VAW experiences. 
+property and money, opportunity for income, or financial 
+independence and prevent a woman’s business opportunities 
+Workplace Any place where a person earns income or benefits by working there. 
+Intimate Partner A person living with or without living with the women currently or in 
+the past in a romantic, marital or marriage-like relationship, regardless 
+of present or previous cohabiting, but legally not married. 
+Victim of Violence3 A person experiencing any form of violence against women. 
+Disabled Person A person who suffers over a prolonged period one or more of the 
+impairments of a person's movements, sight, speech, hearing, 
+intelligence, and senses, or activities whether it is inborn or not 
+Harassment Any form of abuse, either act or verbal abuse and causes to diminish a 
+woman’s reputation that creates an unpleasant, intimidating, hostile, 
+disgrace, humiliation or offensive environment to a person; or that 
+causes disturbance or harm. 
+3 
+Service Provision for Gender-Based Violence Survivors in Myanmar 
+Gender Equality Network 
+Acknowledgement
+This mapping study aims to contribute to the implementation of the Prevention and 
+Protection from Violence Against Women Law draft (PoVAW) once it is adopted, to 
+effectively provide support services for survivors of violence against women. The 
+study identified available support services through in-depth interviews with duty 
+bearers and rights holders, as well as civil society organizations across Myanmar. 
+Special thanks to Professor Nakagawa Kasumi, international consultant 
+commissioned by Gender Equality Network (GEN). Valuable inputs were made by 
+Daw Sanda Thant, Director of Socio-Economic & Gender Resource Center (SEGRI) 
+and her team, and Dr. Aye Myat Lwin, who conducted interviews to gathering data 
+for analysis. GEN would like to thank all the survivors of violence who participated in 
+study, and thank various government institutions, CSOs and NGOs/INGOs that have 
+provided inputs into the report. The concrete feedbacks from GEN’s Research 
+Working Group and Steering Committee Members were a substantial help in 
+completing this study. GEN also would like to sincerely thank for the valuable 
+financial support provided by CARE Myanmar, LIFT, PyoePin and TROCAIRE that 
+enabled this study possible. 
+4 
+Service Provision for Gender-Based Violence Survivors in Myanmar 
+Gender Equality Network 
+Executive Summary 
+Introduction 
+Emerging from decades of isolation, Myanmar is undergoing a major economic, social, and political transformation. 
+Along with these developments, fundamental policy and legal frameworks and national mechanisms have been 
+gradually established to address GBV in Myanmar. Such political will is highlighted in the formulation of the 
+Prevention and Protection from Violence against Women Law draft (PoVAW), which is still an on-going process at the 
+time of this study. Encouragingly, government institutions, CSOs and UN agencies/development partners have 
+started to collectively work together to respond to GBV issues in Myanmar through awareness raising 
+forums/campaigns and capacity building amongst stakeholders to ensure necessary services for GBV survivors are 
+provided. 
+Purpose of the Study 
+This study aims to provide a mapping of available services for GBV survivors in Myanmar by identifying the practical 
+needs of survivors and the accessibility to those services. The specific objectives include: 
+1) Situational assessment and analysis of GBV in Myanmar (data, studies, laws/policies)
+2) Identify the needs of GBV survivors and map existing services, accessibility and their quality for survivors of
+GBV
+3) Identify challenges faced by women accessing services and create concrete recommendations to improve
+service provisions for GBV survivors.
+Methodology of the Study 
+This study applied several different methods in the process to produce reliable and accurate data. Below is a 
+summary of steps taken in the entire process. 
+Basic approach: Participatory and inclusive, Ethical consideration in data collection 
+Data collection methods: Literature review, Brief telephone survey, Key informant 
+interviews (field work) with rights holders and duty bearers in five states/regions 
+and Nay Pyi Taw 
+Data analysis process: Findings from literature review and field work were cross 
+checked and a draft report was reviewed by GEN and its research working group 
+5 
+Service Provision for Gender-Based Violence Survivors in Myanmar 
+Gender Equality Network 
+Next Steps and Recommendations 
+Clearly, different agencies and government departments in Myanmar are undertaking a number of interventions for 
+survivors of GBV - many of which are reported as being effective and are making a difference in the lives of survivors. 
+The government and CSOs have started to make a number of significant efforts to prevent GBV in Myanmar, 
+highlighted by the development of the draft PoVAW law. For facilitating this process, an effective mechanism needs 
+to be in place to coordinate all of those efforts. 
+Fundamental Approach: Survivor-centred Approach 
+Women who are survivors of GBV have considerably differing and individual needs. Any type of support service for 
+survivors and their families (especially children) should be based on a survivor-centred approach or women-centred 
+approach, and the individual situation of each survivor and their decisions should be of paramount importance in all 
+support service provision. 
+Based on the findings from the study, and with an emphasis on a survivor-centred approach, below is a summary of 
+recommendations for further consideration and actions to be taken: 
+ Ensure the PoVAW law (draft) includes service provision as a state obligation: It is anticipated that
+the creation of a new PoVAW law (draft) could effectively fill the gaps in existing legislation,
+particularly with respect to sexual violence. In order for this to happen, the relevant ministries
+responsible for the prevention, protection and provision of services need to include specific budgets
+for support services for GBV survivors within their respective strategy/annual operational plans.
+ Expand the availability of GBV services: Although this study demonstrated that services for
+survivors of GBV are available in Myanmar, much of that service provision is scattered and
+accessibility poses many challenges for survivors. In addition, expanding the availability of primary
+prevention services is vital across the country.
+ Develop a coordinated response at all the levels: In some areas, a variety of support services are
+available, but those services are not well-coordinated amongst service providers in a horizontal
+manner. Therefore it is principal to bring together various government agencies (including the police
+and health professionals), CSOs and faith-based institutions at the township or ward levels to know
+of each other’s service, build up trust among them, share information, coordinate resources and
+strategies, and increase collaboration through building skills to effectively and collectively respond
+to GBV. Vertical cooperation and information sharing is also crucial because there are many GBV
+cases which cover different levels of administrative areas.
+ Develop a system of referral/case management: Train a professional to be the first point of contact
+for GBV survivors to be able to act as a case manager; that person can be the focal point for
+coordination with other services to ensure that the survivor receives seamless and responsive care.
+ Continue to provide and expand training: It is elemental to continue providing training courses on
+VAW for police, law enforcement actors, local authorities, line ministries, local departments and
+health care providers on the dynamics of various types of GBV and the roles each sector should play
+8 
+Service Provision for Gender-Based Violence Survivors in Myanmar 
+Gender Equality Network 
+utilised to enable new information to emerge for 
+analysis. Secondly, this study aimed to examine gaps 
+in service provisions for GBV survivors, and the 
+qualitative research method allowed those issues to 
+be explored in more details. 
+A. Brief telephone survey
+A brief telephone survey was conducted with staff in 
+88 members of Gender Equality Network (GEN) 
+members. The purpose of this survey was to identify 
+existing services or interventions for GBV survivors in 
+each state/region and/or any gaps in services. During 
+the telephone survey process two additional 
+community service organisations that were not 
+already known were identified. This survey provided 
+the main entry points for key informant interviews 
+with CSOs working in the field and contributed to the 
+draft mapping of service providers. 
+B. Key informant interviews with duty bearers
+(government)
+In-depth interviews/key informant interviews using a 
+semi-structured questionnaire were conducted with 
+government officials at the union, state/regional and 
+township levels. These interviews allowed the 
+thoughtful investigation into a range of 
+predetermined focus areas of the study, while 
+providing the flexibility to follow-up on unanticipated 
+responses. 
+A total of 95 government officials were interviewed 
+for this study: 16 at the union level and 79 at the 
+regional/state level. 
+BOX1: List of Key Informants (Government) 
+Site Mandalay Mon Sagaing Shan Yangon Union/NPT 
+Sex M F M F M F M F M F M F 
+Number 2 14 2 13 1 15 5 10 2 15 5 11 
+C. Key informant interviews with duty bearers
+(CSOs/NGOs/INGOs)
+In-depth interviews were conducted with CSOs/ 
+NGOs/INGOs identified as service providers in 5 target 
+areas. In total 36 people (F=22 M=14) from 18 
+organisations were met for the study. 
+14 
+Service Provision for Gender-Based Violence Survivors in Myanmar 
+Gender Equality Network 
+The government of Myanmar has established some mechanisms to ensure the safety of women and children from 
+violence, and to provide protection and services for survivors of GBV. At the national level, key entities include the 
+Ministry of Social Welfare, Relief and Resettlement; the Myanmar National Committee for Women’s Affairs 
+(MNCWA); and Myanmar National Working Committee for Women's Affairs (MNWCWA). At the sub-national level, a 
+variety of government and non-governmental agencies play a role in responding and providing services related to 
+GBV. These entities and their roles are briefly described below. 
+BOX 5 Service providers at state/regional level 
+Survivor 
+MOHA 
+GA 
+MOHS 
+MMCWA 
+USC 
+Parliament 
+commitee 
+MWAF 
+DSW 
+CSOs 
+Faith based 
+organisations 
+4.2. National Mechanism for Protection of Women from GBV 
+25
+6. Available Services for GBV Survivors in Myanmar
+This study identified that services for GBV survivors are available in many areas but 
+they are scattered and no effective referral system has been established yet. 
+Government officials including those from the justice sector frequently noted that 
+referral systems are weak and survivors find it difficult to access support services 
+due to limited referrals and coordination amongst service providers. Unfortunately, 
+even when a survivor reports a case of violence and seeks help from the formal 
+authorities, the response is minimal and/or women are often advised/ told to be 
+tolerant of and accept the abuse that they are suffering. Even worse, the 
+minimisation of GBV by the authorities can trivialize the degree of criminalisation of 
+these acts which leads to a survivor feeling more vulnerable to abuse or feeling 
+more helpless about her situation (GEN, 2015). 
+Below is a summary of services available in Myanmar that was found in this study. 
+Crisis service here refers to 24-hour hotline or other services that offer immediate and short-term help to GBV 
+survivors that experience emotional, mental, physical or behavioral distress or problems. There are two helplines for 
+GBV survivors that cover the whole of the country provided by DSW. At a time of crisis or emergency, survivors of 
+GBV may seek help from family members. It was also identified in GEN's study (2015) that more commonly, GBV 
+survivors contact the formal authorities with help from their relatives or family members. There are few support 
+services available during the night when most cases of GBV happen. In areas where conflicts are still on-going, access 
+to crisis services may be impossible. According to the Ministry of Social Welfare, Relief and Resettlement (2008), any 
+Myanmar women who wish to complain about gender-based discrimination and violence can send letters of 
+Of the 96 GBV cases dealt with in 2016, 
+only 15 cases (14%) were reported 
+directly to the office by the survivor or by 
+survivor’s family. Most of the cases were 
+reported first via the hotline phone by 
+people who had received GBV awareness 
+training from communities and other 
+CSOs.” 
+A CSO worker 
+“
+6.1. Crisis Services 
+30 Service Provision for Gender-Based Violence Survivors in Myanmar 
+Gender Equality Network 
+Service Provision for Gender-Based Violence Survivors in Myanmar 
+Gender Equality Network 
+complaint to MWAF.29 The MWAF has formed groups for screening and reviewing complaint letters at the Central, 
+State, Division and District levels. 
+There are many CSOs that are providing some type of counselling or psychosocial support for GBV survivors. MWAF 
+also provides free counselling assistance and may advise survivors to take further actions such as to make formal 
+complaints. Approximately 100 staff of DSW at District level has been trained counselling skills that also included 
+crisis management. Cases of DV are handled at the counselling centres in each division.30 
+In general, service providers 
+have rigid traditional concepts 
+that DV is a family matter and 
+a wife should tolerate it for 
+preserving family harmony. 
+Based on such concepts, those 
+services are rather directing 
+survivors to be tolerant of the 
+violence or they attempt to 
+teach the women to behave 
+well and be good wives. A survivor-centred approach to respect survivor’s rights and to believe that a survivor can 
+make her own decision, is neither considered, nor applied. There appears to be no standard or agreed-upon protocol 
+for counselling GBV survivors; therefore, the quality of counselling and the methods used can vary enormously from 
+one counselor to another. Even though many CSOs are directly providing assistance for GBV survivors, not all of 
+them trained with counselling skills and they lack a basic knowledge on survivor-centred or rights-based approaches 
+for GBV counseling although their passion to support the women cannot and should not be underestimated. 
+29 This function of the government was also confirmed by officials of Myanmar Women’s Affaires Federation (MWAF). 
+30 The Ministry of Social Welfare, Relief and Resettlement, 2008 
+ 
+Among all the people that I met, I like most the support 
+received from MWAF. I feel safe whenever I meet them.” 
+18 years old girl, who was forced to have an abortion as a result of 
+sex with her boyfriend who wanted to marry her 
+6.2. Counselling Services 
+“ 
+31
+7. Organisations Providing Support Services
+in Myanmar
+CSOs/NGOs/INGOs providing a variety of support services (DV, sexual assault and 
+trafficking) were identified in this study. As of February 2017, 33 CSOs/NGOs and 
+INGOs were identified as service providers for survivors of GBV, and this number 
+includes 10 organisations that were starting new programmes to support GBV 
+survivors.34 
+Details of service provided by state/region are in Annex (1). 
+8. Gaps and Challenges for GBV survivors
+to Access to Services
+ 
+ 
+ 
+ 
+ 
+There are very few recorded cases of survivors reporting their cases to the 
+authorities. A court official said, “Most DV cases are solved by mediation”. This study 
+confirmed the reduced access to justice for survivors due to a variety of reasons. 
+34 10 NGOs/INGOS include: Potential organisations – CARE Myanmar, COM, CPI Myanmar, Htoi Gender Working Group, MEDA, MIT, Oxfam, 
+Thingaha Gender Organization, TROCAIRE, World Vision Myanmar. 
+I reported the case to the village authority and explained the entire story. 
+The village authority asked me to meet a woman from MMCWA. I met with 
+her and after I talked to the women she called a nurse, and then together 
+they checked my girl’s body and vagina in a small room. Then we went to 
+the police station to open a case. I explained the issue to the police and they 
+asked me to go to the township hospital for a medical certificate. We went 
+to the hospital, explained the case and the doctor checked my girl’s body 
+and vagina again and then we went back to the police. After two weeks, we 
+were called by police who told us that the case was filed with the court for 
+attempted rape.” 
+ 9 years old rape survivor's mother 
+“
+34 Service Provision for Gender-Based Violence Survivors in Myanmar 
+Gender Equality Network 
+Service Provision for Gender-Based Violence Survivors in Myanmar 
+Gender Equality Network 
+police asked me to show divorce certificate (so he 
+may take an action).” 
+There was a general scarcity of understanding 
+amongst many respondents in this study about the 
+dynamics of the different forms of GBV. The 
+researchers repeatedly heard that domestic abuse 
+happens only in poor families with alcohol being the 
+cause of it. The literature shows that they certainly do 
+not 'cause' violence against women and girls whereas 
+these may be contributing factors. 
+ 
+It was commonly reported that survivors hesitate to go to medical facilities unless the injuries are extremely serious; 
+preferring to tolerate the pain or attempt to treat themselves at home. The government health care system in 
+Myanmar has limited capacity to deal with GBV cases except in the provision of forensic examinations. GBV survivors 
+are treated at the hospital; however, there are no protocols for inquiring about the cause of the injuries or for 
+gaining informed consent from the survivor. There is no established mechanism for referral to other services for 
+further assistance such as counselling services or safe houses. 
+The Myanmar law technically does now allow women to access abortion although there are reported cases of 
+abortion for economic reasons.41 During an interview with a health service provider, they reported, “Due to the law 
+that criminalises abortion, we cannot help survivors of GBV who became pregnant even though she does not want to 
+continue her pregnancy. This is a huge challenge for us”. 
+Besides, an absence of protocols and standards set by the government for health officials in providing services for 
+GBV survivors poses huge challenge for those health professionals. 
+41 Women’s Organizations Network Myanmar (WON), 2016. 
+ 
+In hospital, a female medical doctor 
+and three female nurses examined 
+me in a private room. They did not 
+ask me anything, just examined my 
+whole body. 
+A survivor of rape, 13 years old 
+8.5. Lack of Protocols for GBV Identification and Responses 
+ In the Health Care System 
+“ 
+39
+Survivors of GBV face difficulties at all levels as a result of the cost of obtaining services because they have to travel 
+distance to many different service providers to access services, and multiple times depending on her case. Absence 
+of money to pay for the transportation costs to the various service 
+providers or to the cities can make seeking help impossible. A 34-
+year-old woman reported, “My husband and I went to the court 
+for a legal divorce and I had to pay 30,000 kyats to a female judge 
+to show my respect. This payment was suggested by my brother.” 
+The lack of financial resources for these fees sometimes prevents 
+survivors from initiating any access to services. Survivors also 
+reported informal fees for filing police reports or obtaining needed 
+documentation. Fear of expensive legal fees is also a barrier 
+particularly for DV survivors who want to initiate divorce 
+proceedings at the court. 
+GBV cases are routinely discussed amongst service providers and duty bearers without the permission of the 
+survivor and this is normal practice in Myanmar. Names of survivors are referred to and noted openly, and identities 
+were disclosed to outsiders. Apparently, there have been efforts in CSOs to keep records confidential but this is not 
+always respected. This study met with many survivors and their families who were openly asked questions about 
+sexual violence in public places: ward offices, police stations or at the court compound. “My daughter told me that 
+she does not want to go to school as boys tease her now in school. My eldest daughter who is now in the 10th 
+standard studying in another village found out about the case via Facebook. She felt ashamed as people know each 
+other in the villages and also she told me that she wants to quit the school now. I told her not to give up and 
+encouraged her to continue with her schooling” (Mother of a 9 years old child survivor) 
+ 
+For one case, it needs to go at 
+least 15-20 times to the court. 
+Excluding lawyer fees, one 
+appearance to the court may 
+cost around 40,000 – 50,000 
+Kyat. So, it would cost at least 
+20 lakh including lawyer fees 
+A CSO staff 
+8.6. Cost as a Barrier to Seek Services 
+“ 
+8.7. Confidentiality was almost Non-existent 
+40 Service Provision for Gender-Based Violence Survivors in Myanmar 
+Gender Equality Network 
+Service Provision for Gender-Based Violence Survivors in Myanmar 
+Gender Equality Network 
+effective mechanism needs to be in place to coordinate all of those efforts, including 
+prevention and response efforts. 
+Women who are survivors of GBV have considerably differing and 
+individual needs. These needs are the results of intersecting factors 
+such as type(s) of violence/abuse experience,43 the individual 
+survivors’ situation, and the personal capacity and resilience of GBV 
+survivors. Most often, survivors are able to identify their particular 
+needs such as safety or the need for medical treatment. However, a 
+shortage of fundamental knowledge about their rights may hinder 
+their awareness relating to their practical needs, not to mention 
+their long-term needs to be completely free from violence or the 
+fear of violence. A survivor-centred approach includes four guiding 
+principles also: Respect, Safety, Confidentially and non-
+discrimination. 
+In Myanmar, due to traditional and cultural perceptions that accept 
+men’s perpetration of violence against women, the biggest challenge 
+in identifying the needs of women is to enable survivors to know 
+their rights and options. Therefore, it is the responsibilities of not 
+only service providers but also authorities who respond to GBV to treat the survivors with dignity and respect, and to 
+follow the survivor-centered approach by keeping above-mentioned four principles in mind. Also, the individual 
+situation of each survivor, and their right and choice to make their own decisions should be of paramount 
+importance in all support service provisions. Based on the findings from the study and with an emphasis on a 
+survivor-centred approach, below is a summary of recommendations for further considerations and actions to be 
+taken. 
+It is anticipated that the creation of a new PoVAW law (draft) could effectively fill the gaps in existing legislation, 
+specifically with respect to sexual violence.44 Adopting the PoVAW law (draft) is a huge step in the protection of 
+women’s rights to be free from violence. To achieve that aim, the implementation of the PoVAW law (draft) should 
+still be ensured to make women’s rights a reality. It will be necessary to strategically allocate an essential budget for 
+support services for GBV survivors at both the national and sub-national (state/regional) levels. This will need to 
+include financial resources for the relevant agencies (such as hospitals, the police and the courts) to provide basic 
+services for GBV survivors. This process will require the political will amongst the leaders in government and 
+sufficient capacity amongst the government officials responsible to prepare a budget plan to support the delivery of 
+the PoVAW law (draft). In order for this to happen, the relevant ministries responsible for the prevention, protection 
+43 As GEN’s study (2015) documented, most women who experience GBV suffers from multiple types of GBV. 
+44 GEN, 2013. 
+Survivor-Centred Approach: 
+ A survivor-centred approach 
+requires an interactive process 
+whereby the survivor is helped 
+to identify her needs and is 
+informed of available options 
+and is supported to make her 
+own decisions about her future. 
+This approach requires that all 
+professionals working on this 
+issue are able to empathize with 
+the woman's experience and 
+want to assist her to overcome 
+it. 
+9.1. Fundamental Approach: Survivor-centred Approach 
+9.2. Ensure the Draft PoVAW Law Includes Service Provisions as a State 
+43
+and provision of services need to include specific budgets for support services for GBV survivors within their 
+respective strategy/annual operational plans. 
+Although this study demonstrated that services for survivors of GBV are available in Myanmar, much of that service 
+provision is scattered and accessibility poses many challenges for survivors. Some of barriers for women in accessing 
+services were the inadequacy of any infrastructure and/or the absence of money to cover transportation costs that 
+impact on women's ability to access services. Those physical barriers are also combined with women’s paucity of 
+knowledge about available services, or a reduction of understanding about their rights or options for seeking help in 
+order to claim those rights. Establishing 24 hour-hotlines (crisis telephone helplines) or other services in rural areas 
+by which survivors can access assistance for free is also important to ensuring accessibility. Providing holistic services 
+for GBV survivors still remains a challenge, and survivors of GVB need services such as crisis centres (temporary 
+shelters) and shelters for longer stays for recovery and safety purposes especially in rural areas. 
+In addition to responses to GBV, expanding the availability of primary prevention services is also crucial across the 
+country. A variety of risk factors and causes for GBV were reported in this study in Myanmar. Those included on-
+going conflict, drug and alcohol use among males, expansion of social media, social insecurity, unsafe migration and 
+family breakdown. While a number of fundamental support services should be available for all the GBV survivors, it 
+is also indispensable to promote primary prevention efforts particularly focusing on men and boys. 
+In some areas, a variety of support services are available, namely Yangon and Mandalay but those services are not 
+well coordinated amongst service providers. Thus, it is principal to bring together the various government agencies 
+(including the police and health professionals), CSOs and faith-based institutions at the township or ward levels to 
+know of each other’s service, build up trust among them, share information, coordinate resources and strategies, 
+and increase collaboration through building skills to effectively and collectively respond to GBV. The process of 
+formulating a coordinated response mechanism in a horizontal manner could also help with identifying gaps and 
+services needed locally, and could be accomplished through existing mechanisms. As part of this coordinated 
+response system, a clear data collection and monitoring system is critical because government institutions reported 
+different figures and statistics of GBV cases in states/regions that were studied in this research. The monitoring 
+system could assist with tracking responses to GBV at the community level along with recording the outcomes of the 
+interventions in relation to the support and legal justice the woman has obtained. Vertical cooperation and 
+information sharing is also important because there are many GBV cases which covers different levels of 
+administrative areas. 
+Furthermore, it was reported at all levels that mediation is commonly used for settling GBV cases. This needs to be 
+addressed in the longer term so that survivors and their families can use official channels to access formal justice 
+processes. In relation to the current practice, which will require long-term interventions for real change to come 
+about, it is needed that mediation is carried out in accordance to some standards agreed upon by the state because 
+9.3. Expand the Availability of GBV Services 
+9.4. Develop a Coordinated Response at All the Levels 
+44 Service Provision for Gender-Based Violence Survivors in Myanmar 
+Gender Equality Network 
