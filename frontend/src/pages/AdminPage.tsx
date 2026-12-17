@@ -56,7 +56,12 @@ export function AdminPage() {
   }
 
   useEffect(() => {
-    if (isAdmin) void load()
+    if (!isAdmin) return
+    void load()
+    // Live desk: new reports arrive while it is open, so re-fetch every 15 s
+    // (the API only returns submitted cases; nothing else changes here).
+    const timer = window.setInterval(() => void load(), 15_000)
+    return () => window.clearInterval(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAdmin, filter])
 
@@ -212,6 +217,13 @@ export function AdminPage() {
           ))}
         </select>
         {loading && <span className="font-bold">{t('help.loading')}</span>}
+        <button
+          type="button"
+          onClick={() => void load()}
+          className="touch-target rounded-xl bg-stone-200 px-4 py-2 font-bold hover:bg-stone-300"
+        >
+          ↻ {t('admin.refresh')}
+        </button>
         {error && (
           <span className="font-bold text-red-800" role="alert">
             {t('help.error')}
