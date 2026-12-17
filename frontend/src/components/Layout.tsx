@@ -219,7 +219,13 @@ export function Layout() {
       <header className="border-b border-stone-200 bg-white text-stone-900">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3">
           <Link to="/" className="flex items-center gap-2 text-xl font-extrabold">
-            {t('app.name')}
+            <img
+              src="/logo.webp"
+              alt=""
+              aria-hidden="true"
+              className="h-10 w-10 rounded-full object-cover"
+            />
+            <span style={{ color: '#C73439' }}>{t('app.name')}</span>
           </Link>
 
           <div className="ms-auto flex flex-wrap items-center gap-2">
