@@ -1282,22 +1282,7 @@ export function SupportPage() {
       {stage === 'chat' && (
         <section className="mt-6">
           <div className="rounded-2xl bg-white p-4 shadow">
-            <p className="font-bold">{t('support.tryExample')}</p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => setDraft(t('support.exampleEn'))}
-                className="touch-target rounded-xl bg-teal-700 px-4 py-2 font-bold text-white hover:bg-teal-800"
-              >
-                {t('support.useExample')} (EN)
-              </button>
-              <button
-                type="button"
-                onClick={() => setDraft(t('support.exampleMy'))}
-                className="touch-target rounded-xl bg-teal-700 px-4 py-2 font-bold text-white hover:bg-teal-800"
-              >
-                {t('support.useExample')} (MY)
-              </button>
+            <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={restart}
