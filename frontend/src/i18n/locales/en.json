@@ -123,6 +123,7 @@
     "commTitle": "Safe communication notes",
     "commHint": "e.g. a code word with a trusted person, a safe time to call.",
     "clearAll": "Clear my whole safety plan",
+    "exportPlan": "Export safety plan (.md)",
     "saved": "Saved on this device.",
     "goJournal": "Record an incident in the Journal"
   },
@@ -555,5 +556,27 @@
     "packetTitle": "Police packet (prepared by your helper)",
     "receiptTitle": "Your case receipt — keep it safe",
     "savedReceipts": "Saved on this device"
+  },
+  "pin": {
+    "lockedTitle": "Locked",
+    "lockedText": "This page is protected by your PIN.",
+    "pinLabel": "PIN (4–6 digits)",
+    "unlock": "Unlock",
+    "wrongPin": "Wrong PIN. Please try again.",
+    "setPin": "Set PIN",
+    "newPin": "New PIN",
+    "confirmPin": "Confirm PIN",
+    "currentPin": "Current PIN",
+    "savePin": "Save PIN",
+    "changePin": "Change PIN",
+    "removePin": "Remove PIN",
+    "lockNow": "Lock now",
+    "pinOn": "PIN protection on",
+    "pinOff": "PIN protection off",
+    "pinTooShort": "PIN must be 4–6 digits.",
+    "pinMismatch": "PINs do not match.",
+    "pinSaved": "PIN saved.",
+    "pinRemoved": "PIN removed.",
+    "forgotHint": "Forgot your PIN? Clearing this browser's site data resets it — but the journal and safety plan on this device will be erased."
   }
 }

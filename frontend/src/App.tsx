@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router'
 
 import { Layout } from './components/Layout'
+import { PinGate } from './components/PinGate'
 import { AdminPage } from './pages/AdminPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { DigitalSafetyPage } from './pages/DigitalSafetyPage'
@@ -24,10 +25,24 @@ export default function App() {
           <Route path="/" element={<LandingPage />} />
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/support" element={<SupportPage />} />
-          <Route path="/safety-plan" element={<SafetyPlanPage />} />
+          <Route
+            path="/safety-plan"
+            element={
+              <PinGate>
+                <SafetyPlanPage />
+              </PinGate>
+            }
+          />
           <Route path="/digital-safety" element={<DigitalSafetyPage />} />
           <Route path="/rights" element={<RightsPage />} />
-          <Route path="/journal" element={<JournalPage />} />
+          <Route
+            path="/journal"
+            element={
+              <PinGate>
+                <JournalPage />
+              </PinGate>
+            }
+          />
           <Route path="/help" element={<HelpPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />

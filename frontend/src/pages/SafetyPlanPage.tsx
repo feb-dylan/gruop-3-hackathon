@@ -30,6 +30,36 @@ export function SafetyPlanPage() {
 
   useEffect(() => save(STORAGE_KEYS.safetyPlan, plan), [plan])
 
+  function exportPlan() {
+    const methodLabel = (m: string) =>
+      m === 'message' ? t('safety.methodMessage') : m === 'visit' ? t('safety.methodVisit') : t('safety.methodCall')
+    const lines: string[] = [
+      `# ${t('safety.title')}`,
+      ``,
+      `${new Date().toISOString().slice(0, 10)}`,
+      ``,
+      `## ${t('safety.contactsTitle')}`,
+    ]
+    if (plan.contacts.length === 0) {
+      lines.push(`- ${t('safety.noContacts')}`)
+    } else {
+      for (const c of plan.contacts) {
+        lines.push(`- ${c.name}${c.phone ? ` — ${c.phone}` : ''} (${methodLabel(c.method)})`)
+      }
+    }
+    lines.push(``, `## ${t('safety.placesTitle')}`, plan.places || '—', ``, `## ${t('safety.docsTitle')}`)
+    for (const key of DOC_KEYS) {
+      lines.push(`- [${plan.docs[key] ? 'x' : ' '}] ${t(`safety.docs.${key}`)}`)
+    }
+    lines.push(``, `## ${t('safety.commTitle')}`, plan.commNotes || '—')
+    const url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `hershield-safety-plan-${new Date().toISOString().slice(0, 10)}.md`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
   function addContact(event: FormEvent) {
     event.preventDefault()
     if (!name.trim()) return
@@ -172,6 +202,13 @@ export function SafetyPlanPage() {
         >
           {t('safety.goJournal')}
         </Link>
+        <button
+          type="button"
+          onClick={exportPlan}
+          className="touch-target rounded-xl bg-white px-5 py-3 font-bold text-teal-900 ring-2 ring-teal-800 hover:bg-teal-50"
+        >
+          ⬇ {t('safety.exportPlan')}
+        </button>
         <button
           type="button"
           onClick={() => setPlan(EMPTY)}
