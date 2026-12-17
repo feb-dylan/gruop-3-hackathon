@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 
 import {
   fetchLegalCategories,
@@ -18,13 +18,24 @@ const JURISDICTIONS = [
   { value: 'Global', key: 'rights2.globalOnly' },
 ] as const
 
+const CATEGORY_CHIPS = [
+  { value: '', key: 'rights2.allCategories' },
+  { value: 'domestic_violence', key: 'rights2.cat_domestic_violence' },
+  { value: 'sexual_violence', key: 'rights2.cat_sexual_violence' },
+  { value: 'economic', key: 'rights2.cat_economic' },
+  { value: 'digital_abuse', key: 'rights2.cat_digital_abuse' },
+  { value: 'rights_equality', key: 'rights2.cat_rights_equality' },
+  { value: 'comparative_law', key: 'rights2.cat_comparative_law' },
+  { value: 'draft_law', key: 'rights2.cat_draft_law' },
+] as const
+
 export function RightsPage() {
   const { t, i18n } = useTranslation()
   const [params] = useSearchParams()
   const isEn = i18n.language === 'en'
   const [query, setQuery] = useState(params.get('q') ?? '')
   const [jurisdiction, setJurisdiction] = useState('')
-  const [category, setCategory] = useState('')
+  const [category, setCategory] = useState(params.get('category') ?? '')
   const [categories, setCategories] = useState<string[]>([])
   const [hits, setHits] = useState<LegalDocSummary[] | null>(null)
   const [details, setDetails] = useState<Record<string, LegalDocDetail>>({})
@@ -57,7 +68,7 @@ export function RightsPage() {
   // Initial search (also when arriving from the Home search bar with ?q=).
   useEffect(() => {
     const initial = params.get('q') ?? ''
-    void runSearch(initial, '', '')
+    void runSearch(initial, '', params.get('category') ?? '')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -81,6 +92,26 @@ export function RightsPage() {
     } catch {
       setError(true)
     }
+  }
+
+  async function exportDoc(hit: LegalDocSummary) {
+    let bodyText = summary(hit)
+    if (hit.kind === 'document') {
+      try {
+        const detail = details[hit.id] ?? (await fetchLegalDocument(hit.id))
+        bodyText = body(detail)
+      } catch {
+        // fall back to the summary already shown
+      }
+    }
+    const today = new Date().toISOString().slice(0, 10)
+    const md = `# ${title(hit)}\n\n${hit.jurisdiction}${hit.year ? ` · ${hit.year}` : ''} · ${categoryLabel(hit.category)}\n\n${bodyText}\n\n${t('rights2.source')}: ${hit.source_name}${hit.source_url ? ` — ${hit.source_url}` : ''}\n${today}\n`
+    const url = URL.createObjectURL(new Blob([md], { type: 'text/markdown;charset=utf-8' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${hit.id.replace(/[^a-zA-Z0-9-_]+/g, '_')}.md`
+    a.click()
+    URL.revokeObjectURL(url)
   }
 
   const title = (doc: LegalDocSummary) => (isEn ? doc.title_en : doc.title_my)
@@ -148,6 +179,26 @@ export function RightsPage() {
             </select>
           </label>
         </div>
+        <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={t('rights2.category')}>
+          {CATEGORY_CHIPS.map((chip) => (
+            <button
+              key={chip.value}
+              type="button"
+              aria-pressed={category === chip.value}
+              onClick={() => {
+                setCategory(chip.value)
+                void runSearch(query, jurisdiction, chip.value)
+              }}
+              className={`touch-target rounded-full px-4 py-2 font-bold ${
+                category === chip.value
+                  ? 'bg-teal-800 text-white'
+                  : 'bg-stone-100 text-stone-800 ring-2 ring-stone-300 hover:bg-stone-200'
+              }`}
+            >
+              {t(chip.key)}
+            </button>
+          ))}
+        </div>
       </form>
 
       {busy && <p className="mt-4 font-bold">{t('support.thinking')}</p>}
@@ -167,6 +218,11 @@ export function RightsPage() {
             <li key={hit.id} className="rounded-2xl bg-white p-5 shadow">
               <p className="flex flex-wrap items-center gap-2">
                 <strong className="text-lg">{title(hit)}</strong>
+                {hit.kind === 'knowledge' && (
+                  <span className="rounded-full bg-amber-300 px-2 py-0.5 text-sm font-extrabold text-amber-950">
+                    📚 {t('rights2.knowledgeBadge')}
+                  </span>
+                )}
                 {hit.demo && (
                   <span className="rounded-full bg-amber-300 px-2 py-0.5 text-sm font-extrabold text-amber-950">
                     {t('rights.demoBadge')}
@@ -200,14 +256,31 @@ export function RightsPage() {
                   </>
                 )}
               </p>
-              <button
-                type="button"
-                onClick={() => void toggleDetail(hit.id)}
-                aria-expanded={Boolean(detail)}
-                className="touch-target mt-2 rounded-xl bg-teal-700 px-4 py-2 font-bold text-white hover:bg-teal-800"
-              >
-                {detail ? t('rights2.showLess') : t('rights2.readMore')}
-              </button>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {hit.kind === 'document' && (
+                  <button
+                    type="button"
+                    onClick={() => void toggleDetail(hit.id)}
+                    aria-expanded={Boolean(detail)}
+                    className="touch-target rounded-xl bg-teal-700 px-4 py-2 font-bold text-white hover:bg-teal-800"
+                  >
+                    {detail ? t('rights2.showLess') : t('rights2.readMore')}
+                  </button>
+                )}
+                <Link
+                  to={`/support?ask=${encodeURIComponent(`${t('rights2.askAiPrefix')} ${title(hit)}`)}`}
+                  className="touch-target flex items-center rounded-xl bg-rose-700 px-4 py-2 font-bold text-white hover:bg-rose-800"
+                >
+                  💬 {t('rights2.askAi')}
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => void exportDoc(hit)}
+                  className="touch-target rounded-xl bg-white px-4 py-2 font-bold ring-2 ring-stone-400 hover:bg-stone-100"
+                >
+                  ⬇ {t('rights2.exportDoc')}
+                </button>
+              </div>
             </li>
           )
         })}

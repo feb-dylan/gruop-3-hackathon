@@ -59,6 +59,28 @@ def test_legal_search_returns_labelled_samples():
     assert any(hit["demo"] for hit in hits)
 
 
+def test_unified_rights_search_includes_burmese_kb():
+    # Burmese team Laws.txt chunks are now Rights results too (kind=knowledge).
+    response = client.get("/api/legal/search", params={"q": "စကားဝှက် အတင်းတောင်းခြင်း"})
+    assert response.status_code == 200
+    hits = response.json()
+    kb_hits = [h for h in hits if h["kind"] == "knowledge"]
+    assert kb_hits
+    assert kb_hits[0]["source_name"] == "Laws.txt"
+    assert kb_hits[0]["jurisdiction"] == "Myanmar"
+
+
+def test_unified_rights_search_category_filter_includes_kb():
+    response = client.get(
+        "/api/legal/search", params={"q": "password location", "category": "digital_abuse"}
+    )
+    assert response.status_code == 200
+    hits = response.json()
+    assert hits
+    assert all(h["category"] in ("digital_abuse", "digital") for h in hits)
+    assert any(h["kind"] == "knowledge" for h in hits)
+
+
 def test_help_data_is_marked_demo():
     response = client.get("/api/help")
     assert response.status_code == 200

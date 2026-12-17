@@ -39,6 +39,7 @@ export interface AssessResult {
 
 export interface LegalDocSummary {
   id: string
+  kind: 'document' | 'knowledge'
   title_en: string
   title_my: string
   jurisdiction: string

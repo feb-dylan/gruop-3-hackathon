@@ -128,6 +128,7 @@ def support_safety_check(body: SafetyCheckRequest) -> dict:
 def _doc_public(row: dict) -> dict:
     return {
         "id": row["id"],
+        "kind": "document",
         "title_en": row["title_en"],
         "title_my": row["title_my"],
         "jurisdiction": row["jurisdiction"],
@@ -154,13 +155,25 @@ def legal_categories() -> list[dict]:
 
 @app.get("/api/legal/search")
 def legal_search(q: str = "", jurisdiction: str = "", category: str = "") -> list[dict]:
+    """Unified Rights search: legal_documents + knowledge-base chunks.
+
+    Every item carries kind ('document' | 'knowledge') so the UI can badge
+    team/official KB excerpts (e.g. Laws.txt, MLIS Penal Code sections)
+    separately from curated document summaries. Scoring reuses the chat
+    retriever's coverage scoring so both kinds rank comparably.
+    """
+    from app.knowledge import _score, _tokens, search_knowledge
+
     conn = db.connect()
     try:
         rows = conn.execute("SELECT * FROM legal_documents").fetchall()
     finally:
         conn.close()
-    terms = [t for t in re.split(r"\s+", q.strip().lower()) if t]
-    scored = []
+
+    lang = "my" if any("\u1000" <= c <= "\u109f" for c in q) else "en"
+    tokens = _tokens(q, lang) if q.strip() else []
+
+    scored: list[dict] = []
     for row in rows:
         d = dict(row)
         if jurisdiction == "Global":
@@ -170,17 +183,69 @@ def legal_search(q: str = "", jurisdiction: str = "", category: str = "") -> lis
             continue
         if category and d["category"] != category:
             continue
-        haystack = " ".join(
-            [d["title_en"], d["title_my"], d["summary_en"], d["summary_my"], d["body_en"], d["body_my"]]
-        ).lower()
-        score = sum(haystack.count(t) for t in terms) if terms else 1
-        if terms and score == 0:
+        title = f"{d['title_en']} {d['title_my']}"
+        text = f"{d['summary_en']} {d['summary_my']} {d['body_en']} {d['body_my']}"
+        score = _score(q, tokens, title, text) if tokens else 1.0
+        if tokens and score == 0:
             continue
         item = _doc_public(d)
-        item["summary_en"] = d["summary_en"]
-        item["summary_my"] = d["summary_my"]
-        item["score"] = score
+        item.update(
+            {
+                "kind": "document",
+                "summary_en": d["summary_en"],
+                "summary_my": d["summary_my"],
+                "score": score,
+            }
+        )
         scored.append(item)
+
+    # Knowledge chunks (team Laws.txt + official extracts), same-language first.
+    kb_category_map = {
+        "domestic_violence": ["physical", "emotional"],
+        "sexual_violence": ["sexual"],
+        "economic": ["economic"],
+        "digital_abuse": ["digital"],
+        "comparative_law": ["prevention"],
+    }
+    kb_categories = kb_category_map.get(category) if category else None
+    if not category or kb_categories is not None:
+        kb_jurisdiction = {
+            "Myanmar Penal Code": ("Myanmar", 1860),
+            "Telecommunications Law": ("Myanmar", 2013),
+            "Child Rights Law": ("Myanmar", 2019),
+            "Laws.txt": ("Myanmar", None),
+        }
+        for hit in search_knowledge(q, lang, kb_categories, limit=8):
+            if kb_categories is not None and hit["category"] not in kb_categories:
+                continue
+            jur, year = ("Global", None)
+            for prefix, meta in kb_jurisdiction.items():
+                if hit["source_file"].startswith(prefix):
+                    jur, year = meta
+                    break
+            if jurisdiction == "Global" and jur == "Myanmar":
+                continue
+            if jurisdiction == "Myanmar" and jur != "Myanmar":
+                continue
+            scored.append(
+                {
+                    "id": f"kb:{hit['source_file']}:{hit['heading']}",
+                    "kind": "knowledge",
+                    "title_en": hit["heading"],
+                    "title_my": hit["heading"],
+                    "jurisdiction": jur,
+                    "category": hit["category"],
+                    "year": year,
+                    "source_name": hit["source_file"],
+                    "source_url": "",
+                    "summary_en": hit["excerpt"],
+                    "summary_my": hit["excerpt"],
+                    "verified": False,
+                    "demo": False,
+                    "score": hit["score"],
+                }
+            )
+
     scored.sort(key=lambda x: -x["score"])
     return scored[:20]
 

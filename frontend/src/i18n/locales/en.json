@@ -318,7 +318,11 @@
     "cat_sexual_violence": "Sexual violence",
     "cat_economic": "Economic abuse",
     "cat_comparative_law": "Comparative law",
-    "cat_draft_law": "Draft law (not enacted)"
+    "cat_draft_law": "Draft law (not enacted)",
+    "knowledgeBadge": "Knowledge base",
+    "askAi": "Ask AI about this",
+    "askAiPrefix": "Tell me about:",
+    "exportDoc": "Download (.md)"
   },
   "journalMedia": {
     "attach": "Attach photo / audio / video",

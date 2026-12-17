@@ -187,8 +187,9 @@ export function SupportPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [blindMode])
 
-  const [stage, setStage] = useState<Stage>('safety')
   const [searchParams] = useSearchParams()
+  const initialAsk = searchParams.get('ask') ?? ''
+  const [stage, setStage] = useState<Stage>(initialAsk ? 'chat' : 'safety')
   // Deep link from Home sign cards (/support?category=digital): after the safety
   // gate, jump straight into that category's questions.
   const [pendingCategory] = useState(() => {
@@ -204,7 +205,7 @@ export function SupportPage() {
   const [safetyResult, setSafetyResult] = useState<SafetyResult | null>(null)
 
   const [messages, setMessages] = useState<Message[]>([])
-  const [draft, setDraft] = useState('')
+  const [draft, setDraft] = useState(initialAsk)
   const [busy, setBusy] = useState(false)
   const [chatError, setChatError] = useState(false)
 
@@ -591,7 +592,24 @@ export function SupportPage() {
                 <button
                   key={code}
                   type="button"
-                  onClick={() => void navigate(step.to)}
+                  onClick={() =>
+                    void navigate(
+                      code === 'rights'
+                        ? `/rights?category=${
+                            (
+                              {
+                                physical: 'domestic_violence',
+                                emotional: 'domestic_violence',
+                                sexual: 'sexual_violence',
+                                economic: 'economic',
+                                digital: 'digital_abuse',
+                                coercive_control: 'domestic_violence',
+                              } as Record<string, string>
+                            )[category] ?? 'domestic_violence'
+                          }`
+                        : step.to,
+                    )
+                  }
                   className="touch-target rounded-xl bg-teal-700 px-4 py-2 font-bold text-white hover:bg-teal-800"
                 >
                   {t(step.labelKey)} →
