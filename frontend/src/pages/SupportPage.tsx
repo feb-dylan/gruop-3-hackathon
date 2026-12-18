@@ -688,7 +688,7 @@ export function SupportPage() {
             <button
               type="button"
               aria-pressed={recorder.status === 'recording'}
-              disabled={busy || recorder.status === 'requesting' || voiceReady === false}
+              disabled={busy || recorder.status === 'requesting'}
               onClick={() => {
                 if (recorder.status === 'recording') {
                   recorder.stop()
@@ -716,9 +716,6 @@ export function SupportPage() {
           <p role="status" aria-live="polite" className="mt-2 min-h-[1.75rem] text-base font-bold">
             {voiceStatus}
           </p>
-          {voiceReady === false && (
-            <p className="mt-1 font-bold text-amber-800">{t('blind.voiceUnavailable')}</p>
-          )}
           <audio ref={audioRef} className="sr-only" aria-hidden="true" tabIndex={-1} />
         </section>
       )}
