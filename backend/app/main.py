@@ -1147,7 +1147,7 @@ def helpers_public() -> list[dict]:
 
 # The NGO recommendation letter proves a helper is vouched for. Stored on the
 # server (not device-only) because the admin must read it; never listed publicly.
-HELPER_LETTER_DIR = Path(__file__).resolve().parent.parent / "data" / "helper_letters"
+HELPER_LETTER_DIR = db.DATA_DIR / "helper_letters"
 MAX_LETTER_BYTES = 5 * 1024 * 1024
 LETTER_TYPES = {
     "application/pdf": ".pdf",

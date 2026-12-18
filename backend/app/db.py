@@ -7,11 +7,16 @@ Tables:
   Journal content and media NEVER reach this database — they stay on the device.
 """
 
+import os
 import sqlite3
 import threading
 from pathlib import Path
 
-DB_PATH = Path(__file__).resolve().parent.parent / "data" / "hershield.db"
+# All mutable server data (SQLite DB, helper NGO letters) lives here.
+# HERSHIELD_DATA_DIR lets a deployment mount a persistent disk (e.g. Render:
+# HERSHIELD_DATA_DIR=/var/data) so cases and accounts survive restarts.
+DATA_DIR = Path(os.environ.get("HERSHIELD_DATA_DIR", Path(__file__).resolve().parent.parent / "data"))
+DB_PATH = DATA_DIR / "hershield.db"
 _lock = threading.Lock()
 
 

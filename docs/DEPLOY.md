@@ -25,6 +25,13 @@ Honest limits on the free tier:
   to Postgres.
 - Free services **sleep** after inactivity; the first visit takes ~30–60 s.
 
+If you have trial credits ($50 promo etc.): you do NOT need them for the
+free plan. With credits, the best upgrade is a **Persistent Disk**:
+Render dashboard → your service → Disks → Add Disk (1 GB, mount path
+`/var/data`) → add env `HERSHIELD_DATA_DIR=/var/data` → redeploy.
+Then the SQLite database and helper letters survive restarts and the
+Support Desk keeps every case.
+
 ## Option 2: Cloudflare Quick Tunnel from your laptop (full features)
 
 Best for the pitch: everything works, including voice, with zero cost.
