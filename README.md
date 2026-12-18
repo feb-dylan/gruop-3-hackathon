@@ -5,6 +5,11 @@
 An AI-powered Domestic Violence and Digital Abuse Support Platform for Women
 (24-hour hackathon MVP).
 
+**Live demo (free Render instance, no voice there):** https://gruop-3-hackathon.onrender.com/
+
+*(First visit can take ~30–60 s while the free instance wakes up; the local
+laptop setup below has full features including voice.)*
+
 HerShield helps women recognis​e abuse, understand their rights, protect their
 digital privacy, create a personal safety plan, and find trustworthy support —
 in Burmese or English.
