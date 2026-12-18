@@ -676,6 +676,7 @@ export function SupportPage() {
         {t('supportFlow.stage.current', { step: currentStep })}
       </h2>
 
+      {voiceReady === true && (
       <section
           aria-label={t('blind.voiceMode')}
           className="mt-4 rounded-2xl bg-white p-4 shadow ring-1 ring-stone-200"
@@ -720,6 +721,7 @@ export function SupportPage() {
           )}
           <audio ref={audioRef} className="sr-only" aria-hidden="true" tabIndex={-1} />
         </section>
+      )}
 
       {stage === 'safety' && (
         <section aria-label={t('supportFlow.safetyTitle')} className="mt-6">
@@ -1366,7 +1368,7 @@ export function SupportPage() {
                       )}
                     </div>
                   )}
-                  {msg.result && (
+                  {msg.result && voiceReady === true && (
                     <button
                       type="button"
                       onClick={() => {
